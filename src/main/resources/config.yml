@@ -65,11 +65,11 @@ rewards:
   # Ligne écrite dans SHLogs (fichier recompenses) à chaque récompense donnée.
   # Variable : %player% (le roi). À accorder avec les commandes ci-dessus.
   log_format: "%player% -> récompense du roi du spawn (1 diamant)"
-  # Son joué au centre de la zone avant chaque récompense.
+  # Son du compte à rebours joué au centre de la zone avant chaque récompense (vide ou none : aucun son).
   countdown_sound:
     enabled: true
     sound: BLOCK_NOTE_BLOCK_HAT
-    volume: 1.0 # Entre 0.0 et 1.0 (ou plus, mais 1.0 est généralement le max audible normal)
+    volume: 0.5 # Entre 0.0 et 1.0 (ou plus, mais 1.0 est généralement le max audible normal)
     pitch: 1.0 # Entre 0.5 et 2.0 (1.0 est la normale)
     # Le son sera joué pour les X dernières secondes. Si 3, alors à 3s, 2s, 1s.
     seconds_trigger: 3

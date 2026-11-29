@@ -227,12 +227,15 @@ public class SHMiniKOTH extends JavaPlugin {
 
         // Son lu une fois : un nom invalide était signalé à chaque seconde du compte à rebours
         String soundName = getConfig().getString("rewards.countdown_sound.sound", "BLOCK_NOTE_BLOCK_HAT");
+        if (soundName == null || soundName.isBlank() || soundName.trim().equalsIgnoreCase("none")) {
+            return; // Son vide ou none : compte à rebours sans son
+        }
         Sound sound = sound(soundName);
         if (sound == null) {
             getLogger().warning("Son configuré pour le compte à rebours KOTH invalide: " + soundName);
             return;
         }
-        float volume = (float) getConfig().getDouble("rewards.countdown_sound.volume", 1.0);
+        float volume = (float) getConfig().getDouble("rewards.countdown_sound.volume", 0.5);
         float pitch = (float) getConfig().getDouble("rewards.countdown_sound.pitch", 1.0);
 
         countdownSoundTask = Bukkit.getScheduler().runTaskTimer(this, () -> {
