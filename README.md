@@ -18,6 +18,21 @@ Mini King of the Hill au spawn : tenir la plaque rapporte des récompenses à in
 
 Utilisé sur : **Opale**.
 
+## Logs
+
+Les SHCoins de la récompense (`rewards.money`) sont versés directement par Vault, sans commande console (rien dans la console) ; `rewards.commands` reste pour le reste (message, objets). Chaque récompense donnée au roi est écrite dans SHLogs, fichier `recompenses`. Le texte de la ligne se règle avec `rewards.log_format`. Sans SHLogs, la ligne est écrite dans la console.
+
+## Plusieurs serveurs de jeu
+
+La zone du roi est dans le monde du spawn (`zone.pos1` et `zone.pos2`). Quand les joueurs sont répartis sur plusieurs serveurs de jeu, ce monde n'est hébergé que par un seul d'entre eux, celui du spawn : un joueur qui y entre depuis un autre serveur est envoyé sur celui-là. Le plugin ne doit donc tourner que sur ce serveur :
+
+- le roi est gardé en mémoire et n'existe que là où se trouve la plaque : un seul roi, un seul `rewards.commands` à l'intervalle choisi, aucune récompense doublée ;
+- un roi qui change de serveur perd la couronne, comme à sa déconnexion ;
+- rien n'est partagé, il n'y a ni base ni bus à configurer et SHNetwork n'est pas utilisé ;
+- les placeholders `%shminikoth_king%`, `%shminikoth_time%` et `%shminikoth_reward_countdown%` n'existent que sur ce serveur, comme les hologrammes du spawn qui les affichent.
+
+Si la zone était un jour placée dans un monde jouable sur plusieurs serveurs, il faudrait un mode réseau : un seul roi et un seul serveur qui paie la récompense.
+
 ## Dépendances
 
 - Optionnelles : `PlaceholderAPI`, `SHLogs`, `Vault` (pour `rewards.money`)
@@ -45,10 +60,6 @@ Utilisé sur : **Opale**.
 | `shminikoth.admin.reload` | `/shminikoth reload` | `op` |
 | `shminikoth.admin.info` | `/shminikoth info` | `op` |
 
-## Logs
-
-Les SHCoins de la récompense (`rewards.money`) sont versés directement par Vault, sans commande console (rien dans la console) ; `rewards.commands` reste pour le reste (message, objets). Chaque récompense donnée au roi est écrite dans SHLogs, fichier `recompenses`. Le texte de la ligne se règle avec `rewards.log_format`. Sans SHLogs, la ligne est écrite dans la console.
-
 ## Configuration
 
 Fichiers par défaut, avec des valeurs d'exemple. Cliquez sur un fichier pour l'ouvrir :
@@ -58,17 +69,6 @@ plugins/SHMiniKOTH/
 ├── <a href="src/main/resources/config.yml">config.yml</a>
 └── <a href="src/main/resources/messages.yml">messages.yml</a>
 </pre>
-
-## Plusieurs serveurs de jeu
-
-La zone du roi est dans le monde du spawn (`zone.pos1` et `zone.pos2`). Quand les joueurs sont répartis sur plusieurs serveurs de jeu, ce monde n'est hébergé que par un seul d'entre eux, celui du spawn : un joueur qui y entre depuis un autre serveur est envoyé sur celui-là. Le plugin ne doit donc tourner que sur ce serveur :
-
-- le roi est gardé en mémoire et n'existe que là où se trouve la plaque : un seul roi, un seul `rewards.commands` à l'intervalle choisi, aucune récompense doublée ;
-- un roi qui change de serveur perd la couronne, comme à sa déconnexion ;
-- rien n'est partagé, il n'y a ni base ni bus à configurer et SHNetwork n'est pas utilisé ;
-- les placeholders `%shminikoth_king%`, `%shminikoth_time%` et `%shminikoth_reward_countdown%` n'existent que sur ce serveur, comme les hologrammes du spawn qui les affichent.
-
-Si la zone était un jour placée dans un monde jouable sur plusieurs serveurs, il faudrait un mode réseau : un seul roi et un seul serveur qui paie la récompense.
 
 ## Compilation
 
