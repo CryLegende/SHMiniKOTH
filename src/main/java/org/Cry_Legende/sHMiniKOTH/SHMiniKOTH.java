@@ -2,20 +2,20 @@ package org.Cry_Legende.sHMiniKOTH;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.NamespacedKey;
-import org.bukkit.Registry;
 import org.bukkit.Sound;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
-import java.io.File;
 import java.io.IOException;
-import java.util.Locale;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 
 
 public class SHMiniKOTH extends JavaPlugin {
@@ -30,6 +30,11 @@ public class SHMiniKOTH extends JavaPlugin {
     private KingPlaceholderExpansion expansion;
     private Messages messages;
     private EventListener eventListener;
+    // config.yml, complété par les options nouvelles du jar ; remplacé d'un bloc par /shminikoth reload
+    private volatile YamlConfiguration config;
+
+    // Sections propres au serveur : jamais complétées par les exemples du jar
+    private static final String[] CONTENT = {"rewards.commands", "reign.commands"};
 
     /** Fichier de SHLogs où sont écrites les récompenses du roi. */
     private static final String LOG_FILE = "recompenses";
@@ -37,8 +42,22 @@ public class SHMiniKOTH extends JavaPlugin {
     @Override
     public void onEnable() {
         instance = this;
-        saveDefaultConfig(); // S'assure que les nouvelles options de config sont présentes
-        messages = new Messages(this);
+        // Les options nouvelles du jar sont ajoutées aux fichiers du serveur ; un fichier illisible n'est pas touché
+        try {
+            config = FichierConfig.charger(this, "config.yml", CONTENT);
+        } catch (IOException | InvalidConfigurationException e) {
+            getLogger().severe("config.yml illisible, valeurs du jar utilisées : " + e.getMessage());
+            config = new YamlConfiguration();
+            config.setDefaults(jarFile("config.yml"));
+        }
+        YamlConfiguration texts;
+        try {
+            texts = FichierConfig.charger(this, "messages.yml");
+        } catch (IOException | InvalidConfigurationException e) {
+            getLogger().severe("messages.yml illisible, textes du jar utilisés : " + e.getMessage());
+            texts = jarFile("messages.yml");
+        }
+        messages = new Messages(texts);
         kingManager = new KingManager(this);
         zoneManager = new ZoneManager(this); // Doit être initialisé avant de l'utiliser dans les tâches
 
@@ -91,11 +110,11 @@ public class SHMiniKOTH extends JavaPlugin {
      */
     public boolean reload(CommandSender sender) {
         YamlConfiguration newMessages = parse(sender, "messages.yml");
-        YamlConfiguration newConfig = parse(sender, "config.yml");
+        YamlConfiguration newConfig = parse(sender, "config.yml", CONTENT);
         if (newMessages == null || newConfig == null) {
             return false;
         }
-        reloadConfig();
+        config = newConfig;
         messages.apply(newMessages);
         zoneManager.loadZone();
         eventListener.reload();
@@ -106,14 +125,15 @@ public class SHMiniKOTH extends JavaPlugin {
         return true;
     }
 
-    private YamlConfiguration parse(CommandSender sender, String name) {
-        YamlConfiguration yaml = new YamlConfiguration();
+    private YamlConfiguration parse(CommandSender sender, String name, String... content) {
         try {
-            yaml.load(new File(getDataFolder(), name));
-            return yaml;
+            return FichierConfig.charger(this, name, content);
         } catch (IOException | InvalidConfigurationException e) {
             getLogger().severe("Rechargement annulé, " + name + " est invalide : " + e.getMessage());
             String text = String.valueOf(e.getMessage()).strip();
+            if (text.startsWith(name + " : ")) {
+                text = text.substring(name.length() + 3);
+            }
             int end = text.indexOf('\n');
             String error = end < 0 ? text : text.substring(0, end).strip();
             sender.sendMessage(messages.get("reload-failed",
@@ -121,6 +141,26 @@ public class SHMiniKOTH extends JavaPlugin {
                 "%file%", name, "%error%", error.length() > 160 ? error.substring(0, 160) + "..." : error));
             return null;
         }
+    }
+
+    private YamlConfiguration jarFile(String name) {
+        try (InputStream in = getResource(name)) {
+            if (in != null) {
+                return YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
+            }
+        } catch (IOException e) {
+            getLogger().warning(name + " du jar illisible : " + e.getMessage());
+        }
+        return new YamlConfiguration();
+    }
+
+    /**
+     * config.yml du serveur lu par {@link FichierConfig} (valeurs du jar pour les options absentes). Le saveConfig()
+     * de Bukkit écrit ce même objet dans config.yml (setpos1, setpos2, setplate).
+     */
+    @Override
+    public FileConfiguration getConfig() {
+        return config;
     }
 
     public static SHMiniKOTH getInstance() {
@@ -230,9 +270,8 @@ public class SHMiniKOTH extends JavaPlugin {
         if (soundName == null || soundName.isBlank() || soundName.trim().equalsIgnoreCase("none")) {
             return; // Son vide ou none : compte à rebours sans son
         }
-        Sound sound = sound(soundName);
+        Sound sound = NomsJeu.son(soundName, getLogger(), "config.yml rewards.countdown_sound.sound");
         if (sound == null) {
-            getLogger().warning("Son configuré pour le compte à rebours KOTH invalide: " + soundName);
             return;
         }
         float volume = (float) getConfig().getDouble("rewards.countdown_sound.volume", 0.5);
@@ -263,22 +302,5 @@ public class SHMiniKOTH extends JavaPlugin {
                 center.getWorld().playSound(center, sound, volume, pitch);
             }
         }, 0L, 20L); // Exécuter toutes les secondes (20 ticks)
-    }
-
-    /**
-     * Son lu en config : ancien nom (ENTITY_PLAYER_LEVELUP) ou clé (minecraft:entity.player.levelup).
-     */
-    static Sound sound(String raw) {
-        if (raw == null || raw.isBlank()) return null;
-        String s = raw.trim();
-        if (s.indexOf(':') >= 0 || s.indexOf('.') >= 0) {
-            NamespacedKey key = NamespacedKey.fromString(s.toLowerCase(Locale.ROOT));
-            return key == null ? null : Registry.SOUND_EVENT.get(key);
-        }
-        try {
-            return (Sound) Sound.class.getField(s.toUpperCase(Locale.ROOT)).get(null);
-        } catch (ReflectiveOperationException | ClassCastException e) {
-            return null;
-        }
     }
 }

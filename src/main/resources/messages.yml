@@ -29,6 +29,9 @@ reload-failed: "&7&l« &c&lSH &8&l» &7Rechargement &cannulé&7 : &c%file% &7est
 info-header: "&7&l« &e&lSH &8&l» &7Roi du spawn :"
 info-zone: "&8• &7Zone : &e%pos1% &7à &e%pos2%"
 info-world: "&8• &7Monde : &e%world% &7(%state%&7)"
+# %state% de info-world : monde chargé ou non.
+info-loaded: "&achargé"
+info-not-loaded: "&cnon chargé"
 info-no-zone: "&8• &7Zone : &cnon définie &7(setpos1 et setpos2)"
 info-plate: "&8• &7Plaque : &e%plate%"
 info-king: "&8• &7Roi : &e%king% &7depuis &e%time%"

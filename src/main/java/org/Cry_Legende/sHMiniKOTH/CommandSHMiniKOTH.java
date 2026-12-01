@@ -131,7 +131,8 @@ public class CommandSHMiniKOTH implements TabExecutor {
         sender.sendMessage(messages.get("info-header", "&7&l« &e&lSH &8&l» &7Roi du spawn :"));
         if (zoneManager.isDefined()) {
             String world = zoneManager.getWorldName();
-            String state = Bukkit.getWorld(world) != null ? "&achargé" : "&cnon chargé";
+            String state = Bukkit.getWorld(world) != null
+                ? messages.raw("info-loaded", "&achargé") : messages.raw("info-not-loaded", "&cnon chargé");
             sender.sendMessage(messages.get("info-zone", "&8• &7Zone : &e%pos1% &7à &e%pos2%",
                 "%pos1%", zoneManager.describePos1(), "%pos2%", zoneManager.describePos2()));
             sender.sendMessage(messages.get("info-world", "&8• &7Monde : &e%world% &7(%state%&7)",
