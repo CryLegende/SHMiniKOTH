@@ -9,8 +9,12 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Lit un fichier YAML du dossier du plugin et le tient à jour avec celui du jar.
@@ -83,6 +87,68 @@ public final class FichierConfig {
         defauts.loadFromString(jar);
         config.setDefaults(defauts);
         return config;
+    }
+
+    /**
+     * Change la valeur de quelques clés d'une section du fichier du serveur, ligne par ligne : commentaires, ordre
+     * et mise en page du reste du fichier restent tels quels. Une clé absente de la section y est ajoutée.
+     *
+     * @param section nom de la section de premier niveau (par exemple {@code zone})
+     * @param valeurs clé de la section et valeur à écrire telle quelle
+     */
+    public static void ecrireValeurs(JavaPlugin plugin, String nom, String section, Map<String, String> valeurs)
+            throws IOException {
+        Path fichier = new File(plugin.getDataFolder(), nom).toPath();
+        String texte = Files.readString(fichier, StandardCharsets.UTF_8);
+        List<String> lignes = new ArrayList<>(Arrays.asList(texte.split("\n", -1)));
+
+        int debut = -1;
+        for (int i = 0; i < lignes.size(); i++) {
+            if (lignes.get(i).stripTrailing().equals(section + ":")) {
+                debut = i;
+                break;
+            }
+        }
+        if (debut < 0) {
+            while (lignes.size() > 1 && lignes.get(lignes.size() - 1).isEmpty()) {
+                lignes.remove(lignes.size() - 1);
+            }
+            lignes.add("");
+            lignes.add(section + ":");
+            debut = lignes.size() - 1;
+            lignes.add("");
+        }
+
+        for (Map.Entry<String, String> valeur : valeurs.entrySet()) {
+            int fin = debut;
+            for (int i = debut + 1; i < lignes.size(); i++) {
+                String ligne = lignes.get(i);
+                if (!ligne.isBlank() && !ligne.startsWith(" ") && !ligne.startsWith("\t") && !ligne.startsWith("#")) {
+                    break;
+                }
+                if (!ligne.isBlank() && !ligne.stripLeading().startsWith("#")) {
+                    fin = i;
+                }
+            }
+            int trouvee = -1;
+            String indentation = "  ";
+            for (int i = debut + 1; i <= fin; i++) {
+                String ligne = lignes.get(i);
+                String nue = ligne.stripLeading();
+                if (nue.startsWith(valeur.getKey() + ":") && ligne.length() - nue.length() == indentation.length()) {
+                    trouvee = i;
+                    break;
+                }
+            }
+            String ecrite = indentation + valeur.getKey() + ": " + valeur.getValue();
+            if (trouvee >= 0) {
+                lignes.set(trouvee, ecrite);
+            } else {
+                lignes.add(fin + 1, ecrite);
+            }
+        }
+        Files.writeString(fichier, String.join("\n", lignes), StandardCharsets.UTF_8,
+                StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING);
     }
 
     private static String lireJar(JavaPlugin plugin, String nom) throws IOException {

@@ -2,28 +2,39 @@
 #                      SHMiniKOTH - Configuration                          #
 # ======================================================================== #
 #
-# Plugin : mini King of the Hill au spawn. Le joueur qui marche sur la plaque
-# de pression de la zone devient le roi et reçoit des récompenses à intervalle
-# régulier. Les textes envoyés aux joueurs sont dans messages.yml.
+# Plugin : mini King of the Hill au spawn. Le joueur qui reste quelques secondes dans la zone du trône en devient le
+# roi et reçoit des récompenses à intervalle régulier, jusqu'à ce qu'un autre joueur lui vole la couronne. Les textes
+# envoyés aux joueurs sont dans messages.yml.
 #
 # Commandes (racine /shminikoth, pas d'alias) :
-#   /shminikoth setpos1                    Définit le premier coin de la zone à votre position (joueur).
-#   /shminikoth setpos2                    Définit le second coin de la zone à votre position (joueur).
-#   /shminikoth setplate <type_de_plaque>  Définit le type de plaque de pression.
-#   /shminikoth reload                     Recharge config.yml et messages.yml.
-#   /shminikoth info                       Zone, plaque, roi en cours et prochaine récompense.
+#   /shminikoth setpos1          Définit le premier coin de la zone au bloc où vous êtes (joueur).
+#   /shminikoth setpos2          Définit le second coin de la zone au bloc où vous êtes (joueur).
+#   /shminikoth show [secondes]  Contour de la zone en particules, vu par vous seul (joueur).
+#   /shminikoth expand <blocs>   Élargit la zone de n blocs de chaque côté en x et en z (négatif : rétrécit).
+#   /shminikoth reload           Recharge config.yml et messages.yml.
+#   /shminikoth info             Zone, prise, roi en cours, prochaine récompense et coût du minuteur.
 #
 # Permissions (op par défaut) :
 #   shminikoth.admin           Toutes les sous-commandes ci-dessous.
 #   shminikoth.admin.setpos1   /shminikoth setpos1
 #   shminikoth.admin.setpos2   /shminikoth setpos2
-#   shminikoth.admin.setplate  /shminikoth setplate
+#   shminikoth.admin.show      /shminikoth show
+#   shminikoth.admin.expand    /shminikoth expand
 #   shminikoth.admin.reload    /shminikoth reload
 #   shminikoth.admin.info      /shminikoth info
 #
-# Un reload relit config.yml et messages.yml (rien n'est appliqué si l'un des deux est invalide), recharge la zone, la
-# plaque et les règles, puis relance les récompenses, le son du décompte et les commandes de règne avec les nouveaux
-# réglages. Le roi en cours est gardé, le décompte de la prochaine récompense repart de zéro.
+# Qui peut devenir roi : un joueur en ligne, vivant, en survie ou en aventure, qui n'est pas en vanish (métadonnée
+# « vanished » de PremiumVanish, SuperVanish ou Essentials). Un joueur en vanish n'est jamais compté. Le roi qui passe
+# en vanish, en créatif ou en spectateur, ou qui se déconnecte, perd la couronne.
+#
+# Prendre la couronne : rester prise.secondes d'affilée dans la zone sans être roi. Le roi qui est dans la zone ne
+# bloque personne : on peut le détrôner de la même façon, et il peut reprendre sa place ainsi. Plusieurs prétendants :
+# le premier arrivé passe d'abord, les autres repartent de zéro contre le nouveau roi. La barre d'action montre la
+# progression au prétendant et au roi qu'on détrône.
+#
+# Un reload relit config.yml et messages.yml (rien n'est appliqué si l'un des deux est invalide), recharge la zone et
+# les règles, puis relance la prise de la couronne, les récompenses, le son du décompte et les commandes de règne avec
+# les nouveaux réglages. Le roi en cours est gardé, le décompte de la prochaine récompense repart de zéro.
 #
 # Placeholders (PlaceholderAPI) :
 #   %shminikoth_king%              Nom du roi.
@@ -36,11 +47,39 @@
 #
 # ======================================================================== #
 
-# Zone du KOTH : deux coins au format monde,x,y,z et type de la plaque de pression qui désigne le roi.
+# Zone du trône : deux coins opposés au format monde,x,y,z, en blocs entiers, bornes comprises (la zone couvre tous
+# les blocs de pos1 à pos2). Un joueur est dans la zone quand le bloc où il se tient y est.
 zone:
   pos1: world,-5,70,-5
   pos2: world,5,75,5
-  pressure_plate: STONE_PRESSURE_PLATE
+
+# Prise de la couronne.
+prise:
+  # Secondes à rester d'affilée dans la zone, sans être roi, pour le devenir.
+  secondes: 2
+  # Ticks entre deux vérifications de la zone (20 ticks = 1 seconde). Seuls les joueurs du monde de la zone sont regardés.
+  verification-ticks: 5
+  # Nombre de segments de la barre d'action de la prise.
+  barre-longueur: 10
+  # Son joué au joueur qui devient roi (son vide ou none : aucun son).
+  son-roi:
+    sound: ENTITY_EXPERIENCE_ORB_PICKUP
+    volume: 0.35
+    pitch: 1.2
+  # Son joué au roi qu'on détrône (son vide ou none : aucun son).
+  son-perte:
+    sound: BLOCK_NOTE_BLOCK_BASS
+    volume: 0.35
+    pitch: 0.6
+
+# Contour de la zone, /shminikoth show.
+show:
+  # Durée par défaut de l'affichage, en secondes.
+  secondes: 10
+  # Durée maximale demandée, en secondes.
+  max-secondes: 120
+  # Couleur des particules (#RRGGBB).
+  couleur: "#55FF55"
 
 # Règles appliquées dans la zone.
 features:
@@ -51,7 +90,7 @@ features:
   # false : les joueurs ne perdent pas de vie.
   lose_health: false
 
-# Récompense du roi, donnée à intervalle régulier tant qu'il est roi.
+# Récompense du roi, donnée à intervalle régulier tant qu'il est roi, où qu'il soit.
 rewards:
   # SHCoins versés au roi à chaque récompense, directement par Vault (sans commande console ni ligne dans la console).
   # 0 = rien.

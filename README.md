@@ -4,7 +4,7 @@
 
 # SHMiniKOTH
 
-*Mini King of the Hill au spawn : tenir la plaque rapporte des récompenses à intervalle régulier.*
+*Mini King of the Hill au spawn : tenir la zone du trône rapporte des récompenses à intervalle régulier.*
 
 <img src="https://img.shields.io/badge/Paper-26.3-f2a900?style=for-the-badge" alt="Paper 26.3"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale-3aa655?style=for-the-badge" alt="SkyHand Opale">
 
@@ -14,9 +14,25 @@
 
 ## Présentation
 
-Mini King of the Hill au spawn : tenir la plaque rapporte des récompenses à intervalle régulier.
+Mini King of the Hill au spawn : tenir la zone du trône rapporte des récompenses à intervalle régulier.
 
 Utilisé sur : **Opale**.
+
+## Le trône
+
+La zone du trône est un pavé de blocs entiers (`zone.pos1` à `zone.pos2`, bornes comprises). Un joueur éligible qui reste `prise.secondes` d'affilée dans la zone sans être roi (2 s par défaut) devient roi. C'est un jeu de vol : le roi qui est dans la zone ne bloque personne, on peut le détrôner de la même façon, et il peut reprendre sa place ainsi. Quand plusieurs joueurs prétendent à la couronne, le premier arrivé passe d'abord ; les autres repartent de zéro contre le nouveau roi.
+
+La barre d'action montre la progression de la prise au prétendant, et au roi qu'on est en train de détrôner (où qu'il soit). Un son discret est joué au nouveau roi et à celui qui perd la couronne.
+
+**Qui peut devenir roi** : un joueur en ligne, vivant, en survie ou en aventure, qui n'est pas en vanish (métadonnée « vanished » de PremiumVanish, SuperVanish ou Essentials). Un joueur en vanish n'est jamais compté : il ne prend rien et ne gêne personne. Le roi qui passe en vanish, en créatif ou en spectateur, ou qui se déconnecte, perd la couronne.
+
+**Récompense et règne** : le roi est récompensé à chaque intervalle (`rewards.interval`) où qu'il soit, jusqu'à ce qu'on lui vole la couronne. Les secondes de règne (`reign.commands`) ne comptent que lorsqu'il est dans la zone (`reign.require-in-zone`).
+
+**Dégâts dans la zone** : PvP, perte de vie et durabilité des objets se règlent dans `features`.
+
+## Performances
+
+Un seul minuteur, sur le fil principal, tous les `prise.verification-ticks` ticks (5 par défaut). Il ne regarde que les joueurs du monde de la zone, ne fait rien quand ce monde est vide, et ne contrôle le mode de jeu et le vanish que des joueurs qui sont dans la zone. La zone est un objet immuable lu sans verrou par les écouteurs. `/shminikoth info` donne le coût moyen et maximal d'un passage en microsecondes.
 
 ## Logs
 
@@ -26,7 +42,7 @@ Les SHCoins de la récompense (`rewards.money`) sont versés directement par Vau
 
 La zone du roi est dans le monde du spawn (`zone.pos1` et `zone.pos2`). Quand les joueurs sont répartis sur plusieurs serveurs de jeu, ce monde n'est hébergé que par un seul d'entre eux, celui du spawn : un joueur qui y entre depuis un autre serveur est envoyé sur celui-là. Le plugin ne doit donc tourner que sur ce serveur :
 
-- le roi est gardé en mémoire et n'existe que là où se trouve la plaque : un seul roi, un seul `rewards.commands` à l'intervalle choisi, aucune récompense doublée ;
+- le roi est gardé en mémoire et n'existe que là où se trouve la zone : un seul roi, un seul `rewards.commands` à l'intervalle choisi, aucune récompense doublée ;
 - un roi qui change de serveur perd la couronne, comme à sa déconnexion ;
 - rien n'est partagé, il n'y a ni base ni bus à configurer et SHNetwork n'est pas utilisé ;
 - les placeholders `%shminikoth_king%`, `%shminikoth_time%` et `%shminikoth_reward_countdown%` n'existent que sur ce serveur, comme les hologrammes du spawn qui les affichent.
@@ -41,11 +57,12 @@ Si la zone était un jour placée dans un monde jouable sur plusieurs serveurs, 
 
 | Commande | Alias | Description | Permission |
 |---|---|---|---|
-| `/shminikoth setpos1` | — | Définit le premier coin de la zone à votre position (joueur) | `shminikoth.admin.setpos1` |
-| `/shminikoth setpos2` | — | Définit le second coin de la zone à votre position (joueur) | `shminikoth.admin.setpos2` |
-| `/shminikoth setplate <type_de_plaque>` | — | Définit le type de plaque de pression (console comprise) | `shminikoth.admin.setplate` |
-| `/shminikoth reload` | — | Recharge `config.yml` et `messages.yml`, la zone et les tâches (récompense, son, règne) | `shminikoth.admin.reload` |
-| `/shminikoth info` | — | Zone, plaque, roi en cours et prochaine récompense | `shminikoth.admin.info` |
+| `/shminikoth setpos1` | — | Définit le premier coin de la zone au bloc où vous êtes (joueur) | `shminikoth.admin.setpos1` |
+| `/shminikoth setpos2` | — | Définit le second coin de la zone au bloc où vous êtes (joueur) | `shminikoth.admin.setpos2` |
+| `/shminikoth show [secondes]` | — | Contour de la zone en particules, vu par vous seul (joueur) | `shminikoth.admin.show` |
+| `/shminikoth expand <blocs>` | — | Élargit la zone de n blocs de chaque côté en x et en z, négatif pour rétrécir (console comprise) | `shminikoth.admin.expand` |
+| `/shminikoth reload` | — | Recharge `config.yml` et `messages.yml`, la zone et les tâches (prise, récompense, son, règne) | `shminikoth.admin.reload` |
+| `/shminikoth info` | — | Zone, prise, roi en cours, prochaine récompense et coût du minuteur | `shminikoth.admin.info` |
 
 `/shminikoth` sans argument donne une ligne d'usage limitée aux sous-commandes autorisées. Le reload ne change pas le roi en cours ; le décompte de la prochaine récompense repart de zéro. Si un fichier est invalide, rien n'est appliqué et le message donne le fichier et l'erreur.
 
@@ -56,7 +73,8 @@ Si la zone était un jour placée dans un monde jouable sur plusieurs serveurs, 
 | `shminikoth.admin` | Toutes les sous-commandes de `/shminikoth` | `op` |
 | `shminikoth.admin.setpos1` | `/shminikoth setpos1` | `op` |
 | `shminikoth.admin.setpos2` | `/shminikoth setpos2` | `op` |
-| `shminikoth.admin.setplate` | `/shminikoth setplate` | `op` |
+| `shminikoth.admin.show` | `/shminikoth show` | `op` |
+| `shminikoth.admin.expand` | `/shminikoth expand` | `op` |
 | `shminikoth.admin.reload` | `/shminikoth reload` | `op` |
 | `shminikoth.admin.info` | `/shminikoth info` | `op` |
 

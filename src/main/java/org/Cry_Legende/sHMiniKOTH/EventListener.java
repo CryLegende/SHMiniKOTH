@@ -1,21 +1,19 @@
 package org.Cry_Legende.sHMiniKOTH;
 
-import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
-import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemDamageEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
-import net.kyori.adventure.text.Component;
 
-public class EventListener implements Listener {
+/**
+ * Règles de la zone (dégâts, PvP, durabilité) et départ du roi. Ces événements arrivent sur plusieurs fils de
+ * région à la fois : seuls des champs volatiles et la zone immuable sont lus.
+ */
+public final class EventListener implements Listener {
 
-    private final SHMiniKOTH plugin;
     private final KingManager kingManager;
     private final ZoneManager zoneManager;
     // Lus une fois (et à chaque reload) : ces événements (dégâts, durabilité) sont fréquents
@@ -24,76 +22,52 @@ public class EventListener implements Listener {
     private volatile boolean loseDurability;
 
     public EventListener(SHMiniKOTH plugin, KingManager kingManager, ZoneManager zoneManager) {
-        this.plugin = plugin;
         this.kingManager = kingManager;
         this.zoneManager = zoneManager;
-        reload();
+        reload(plugin);
     }
 
     /** Relit la section features de config.yml. */
-    void reload() {
+    void reload(SHMiniKOTH plugin) {
         this.loseHealth = plugin.getConfig().getBoolean("features.lose_health", true);
         this.pvpEnabled = plugin.getConfig().getBoolean("features.pvp", true);
         this.loseDurability = plugin.getConfig().getBoolean("features.lose_durability", true);
     }
 
-    @EventHandler
-    public void onPlayerInteract(PlayerInteractEvent event) {
-        if (event.getAction() != Action.PHYSICAL) return;
-        Block block = event.getClickedBlock();
-        if (block == null) return;
-        // Vérifier si le type de la plaque correspond à celle configurée
-        if (block.getType() != zoneManager.getPressurePlateMaterial()) return;
-        // Vérifier que le bloc est dans la zone définie
-        if (!zoneManager.isInZone(block.getLocation())) return;
-
-        Player player = event.getPlayer();
-        // Si le joueur n'est pas déjà roi, il devient le roi
-        if (kingManager.getCurrentKing() == null || !kingManager.getCurrentKing().equals(player)) {
-            kingManager.setNewKing(player);
-        }
-    }
-
-    @EventHandler
+    /** Dégâts qui ne viennent pas d'une entité : annulés dans la zone si les joueurs ne perdent pas de vie. */
+    @EventHandler(ignoreCancelled = true)
     public void onEntityDamage(EntityDamageEvent event) {
-        // Gérer les dégâts non-PvP
-        if (event instanceof EntityDamageByEntityEvent) return;
-        if (!(event.getEntity() instanceof Player)) return;
-        Player player = (Player) event.getEntity();
-        if (!zoneManager.isInZone(player.getLocation())) return;
-        // Si lose_health est désactivé, annuler tous les dégâts (non-PvP)
-        if (!loseHealth) {
+        if (loseHealth || event instanceof EntityDamageByEntityEvent || !(event.getEntity() instanceof Player player)) {
+            return;
+        }
+        if (zoneManager.isInZone(player)) {
             event.setCancelled(true);
         }
     }
 
-    @EventHandler
+    /** Coups entre joueurs dans la zone : annulés sans PvP, sans dégâts si les joueurs ne perdent pas de vie. */
+    @EventHandler(ignoreCancelled = true)
     public void onEntityDamageByEntity(EntityDamageByEntityEvent event) {
-        if (!(event.getEntity() instanceof Player)) return;
-        Player victim = (Player) event.getEntity();
-        if (!zoneManager.isInZone(victim.getLocation())) return;
+        if ((pvpEnabled && loseHealth) || !(event.getEntity() instanceof Player victim) || !zoneManager.isInZone(victim)) {
+            return;
+        }
         if (!pvpEnabled) {
             event.setCancelled(true);
-        } else if (!loseHealth) {
-            // Les joueurs peuvent se taper, mais leur vie ne descend pas
+        } else {
             event.setDamage(0);
         }
     }
 
-    @EventHandler
+    @EventHandler(ignoreCancelled = true)
     public void onItemDamage(PlayerItemDamageEvent event) {
-        Player player = event.getPlayer();
-        if (!zoneManager.isInZone(player.getLocation())) return;
-        if (!loseDurability) {
+        if (!loseDurability && zoneManager.isInZone(event.getPlayer())) {
             event.setCancelled(true);
         }
     }
 
+    /** Le roi qui se déconnecte perd la couronne. */
     @EventHandler
     public void onPlayerQuit(PlayerQuitEvent event) {
-        // Si le roi se déconnecte, effacer son statut
-        if (kingManager.getCurrentKing() != null && kingManager.getCurrentKing().equals(event.getPlayer())) {
-            kingManager.clearKing();
-        }
+        kingManager.clear(event.getPlayer());
     }
 }

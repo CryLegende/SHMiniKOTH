@@ -2,7 +2,7 @@
 #                      SHMiniKOTH - Messages                               #
 # ======================================================================== #
 #
-# Codes couleur avec '&'. Variables : %player%, %plate%.
+# Codes couleur avec '&'. Variables : indiquées au-dessus de chaque message.
 #
 # ======================================================================== #
 
@@ -12,28 +12,54 @@ new_king: "&7&l« &e&lSH &8&l» &7&e%player% &7est le nouveau roi du spawn !"
 # Message à l'ancien roi, hors de la zone (%player% = le nouveau roi).
 king_lost: "&7&l« &6&lSH &8&l» &7Vous n'êtes plus le roi du spawn, &6%player% &7vous a volé votre place !"
 
+# Message au roi qui perd la couronne parce qu'il est passé en vanish, en créatif ou en spectateur.
+king_disqualified: "&7&l« &6&lSH &8&l» &7Vous n'êtes plus le roi du spawn : le &6vanish&7, le &6créatif &7et le &6spectateur &7ne peuvent pas garder la couronne."
+
+# --- Barre d'action de la prise ---
+# Un segment de la barre ; %full% = les segments remplis, %empty% = les segments vides, %percent% = la progression.
+bar-segment: "█"
+# Au prétendant, pendant qu'il reste dans la zone.
+capture-claimant: "&6&lTrône &8| &7Prise de la couronne &8[&e%full%&7%empty%&8] &e%percent%%"
+# Au roi qu'on détrône (%player% = le prétendant le plus avancé), où qu'il soit.
+capture-king: "&c&lTrône &8| &c%player% &7vous prend la couronne &8[&c%full%&7%empty%&8] &c%percent%%"
+# Au prétendant qui devient roi.
+capture-done: "&a&lTrône &8| &7Vous êtes le &aroi du spawn&7 !"
+
 # --- /shminikoth ---
 # %subcommands% : sous-commandes que l'expéditeur peut utiliser, séparées par « | ».
 console_not_allowed: "&7&l« &c&lSH &8&l» &7Cette commande est uniquement utilisable par un &cjoueur&7."
 no_permission: "&7&l« &c&lSH &8&l» &7Vous n'avez pas la &cpermission &7d'utiliser cette commande."
 usage-list: "&7&l« &e&lSH &8&l» &7Usage : &e/shminikoth %subcommands%&7."
-usage_setplate: "&7&l« &e&lSH &8&l» &7Usage : &e/shminikoth setplate <type_de_plaque>&7."
-pos1_saved: "&7&l« &a&lSH &8&l» &7Position &a1 &7sauvegardée."
-pos2_saved: "&7&l« &a&lSH &8&l» &7Position &a2 &7sauvegardée."
-plate_set: "&7&l« &a&lSH &8&l» &7Type de plaque défini sur &a%plate%&7."
+# %pos% = le bloc enregistré, x, y, z.
+pos1_saved: "&7&l« &a&lSH &8&l» &7Position &a1 &7sauvegardée : &a%pos%&7."
+pos2_saved: "&7&l« &a&lSH &8&l» &7Position &a2 &7sauvegardée : &a%pos%&7."
 reload-done: "&7&l« &a&lSH &8&l» &7Configuration &arechargée&7. Le décompte de la prochaine récompense repart de zéro."
 reload-failed: "&7&l« &c&lSH &8&l» &7Rechargement &cannulé&7 : &c%file% &7est invalide (&c%error%&7). L'ancienne configuration reste active."
 
+# --- /shminikoth show ---
+# %seconds% = durée de l'affichage, %world% = monde de la zone.
+show-started: "&7&l« &a&lSH &8&l» &7Contour de la zone affiché pendant &a%seconds% &7s (vous seul le voyez)."
+show-usage: "&7&l« &e&lSH &8&l» &7Usage : &e/shminikoth show [secondes]&7."
+show-other-world: "&7&l« &c&lSH &8&l» &7Vous n'êtes pas dans le monde de la zone (&c%world%&7)."
+
+# --- /shminikoth expand ---
+# %blocks% = blocs ajoutés de chaque côté, %pos1% et %pos2% = les coins, %width% et %depth% = taille en blocs (x et z).
+expand-usage: "&7&l« &e&lSH &8&l» &7Usage : &e/shminikoth expand <blocs> &7(négatif pour rétrécir)."
+expand-too-small: "&7&l« &c&lSH &8&l» &7La zone ne peut pas &crétrécir &7autant."
+expand-done: "&7&l« &a&lSH &8&l» &7Zone modifiée de &a%blocks% &7bloc(s) de chaque côté : &e%pos1% &7à &e%pos2% &7(&e%width% &7× &e%depth% &7blocs)."
+
 # --- /shminikoth info ---
-# Variables : %pos1%, %pos2%, %world%, %state%, %plate%, %king%, %time%, %interval%.
+# Variables : %pos1%, %pos2%, %width%, %depth%, %world%, %state%, %seconds%, %ticks%, %average%, %max%, %players%,
+# %inzone%, %king%, %time%, %interval%.
 info-header: "&7&l« &e&lSH &8&l» &7Roi du spawn :"
-info-zone: "&8• &7Zone : &e%pos1% &7à &e%pos2%"
+info-zone: "&8• &7Zone : &e%pos1% &7à &e%pos2% &7(&e%width% &7× &e%depth% &7blocs)"
 info-world: "&8• &7Monde : &e%world% &7(%state%&7)"
 # %state% de info-world : monde chargé ou non.
 info-loaded: "&achargé"
 info-not-loaded: "&cnon chargé"
 info-no-zone: "&8• &7Zone : &cnon définie &7(setpos1 et setpos2)"
-info-plate: "&8• &7Plaque : &e%plate%"
+info-capture: "&8• &7Prise : &e%seconds% &7s dans la zone, vérifiée tous les &e%ticks% &7ticks"
+info-pass: "&8• &7Minuteur : &e%average% µs &7par passage (max &e%max% µs&7), &e%players% &7joueurs dans le monde, &e%inzone% &7dans la zone"
 info-king: "&8• &7Roi : &e%king% &7depuis &e%time%"
 info-no-king: "&8• &7Roi : &eaucun"
 info-reward: "&8• &7Prochaine récompense : &e%time% &7(toutes les &e%interval% &7s)"

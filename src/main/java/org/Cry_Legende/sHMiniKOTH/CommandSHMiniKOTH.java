@@ -1,7 +1,8 @@
 package org.Cry_Legende.sHMiniKOTH;
 
+import org.Cry_Legende.sHMiniKOTH.ZoneManager.Pos;
+import org.Cry_Legende.sHMiniKOTH.ZoneManager.Zone;
 import org.bukkit.Bukkit;
-import org.bukkit.Material;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
@@ -12,26 +13,26 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * /shminikoth : setpos1, setpos2, setplate, reload et info, chacune avec sa permission. Les sous-commandes qui n'ont
- * pas besoin d'une position (setplate, reload, info) marchent depuis la console.
+ * /shminikoth : setpos1, setpos2, show, expand, reload et info, chacune avec sa permission. Les sous-commandes qui
+ * n'ont pas besoin d'une position (expand, reload, info) marchent depuis la console.
  */
-public class CommandSHMiniKOTH implements TabExecutor {
+public final class CommandSHMiniKOTH implements TabExecutor {
 
     private static final String PERMISSION_SETPOS1 = "shminikoth.admin.setpos1";
     private static final String PERMISSION_SETPOS2 = "shminikoth.admin.setpos2";
-    private static final String PERMISSION_SETPLATE = "shminikoth.admin.setplate";
+    private static final String PERMISSION_SHOW = "shminikoth.admin.show";
+    private static final String PERMISSION_EXPAND = "shminikoth.admin.expand";
     private static final String PERMISSION_RELOAD = "shminikoth.admin.reload";
     private static final String PERMISSION_INFO = "shminikoth.admin.info";
 
-    private static final String NO_PERMISSION =
-        "&7&l« &c&lSH &8&l» &7Vous n'avez pas la &cpermission &7d'utiliser cette commande.";
-
     private final SHMiniKOTH plugin;
     private final ZoneManager zoneManager;
+    private final ZoneOutline outline;
 
-    public CommandSHMiniKOTH(SHMiniKOTH plugin, ZoneManager zoneManager) {
+    public CommandSHMiniKOTH(SHMiniKOTH plugin, ZoneManager zoneManager, ZoneOutline outline) {
         this.plugin = plugin;
         this.zoneManager = zoneManager;
+        this.outline = outline;
     }
 
     @Override
@@ -41,36 +42,31 @@ public class CommandSHMiniKOTH implements TabExecutor {
             case "setpos1" -> {
                 Player player = playerWith(sender, PERMISSION_SETPOS1);
                 if (player != null) {
-                    zoneManager.setPos1(player.getLocation());
-                    player.sendMessage(plugin.getMessages().get("pos1_saved",
-                        "&7&l« &a&lSH &8&l» &7Position &a1 &7sauvegardée."));
+                    Pos pos = zoneManager.setPos1(player.getLocation());
+                    player.sendMessage(plugin.getMessages().get("pos1_saved", "%pos%", describe(pos)));
                 }
             }
             case "setpos2" -> {
                 Player player = playerWith(sender, PERMISSION_SETPOS2);
                 if (player != null) {
-                    zoneManager.setPos2(player.getLocation());
-                    player.sendMessage(plugin.getMessages().get("pos2_saved",
-                        "&7&l« &a&lSH &8&l» &7Position &a2 &7sauvegardée."));
+                    Pos pos = zoneManager.setPos2(player.getLocation());
+                    player.sendMessage(plugin.getMessages().get("pos2_saved", "%pos%", describe(pos)));
                 }
             }
-            case "setplate" -> {
-                if (!allowed(sender, PERMISSION_SETPLATE)) {
-                    return true;
+            case "show" -> {
+                Player player = playerWith(sender, PERMISSION_SHOW);
+                if (player != null) {
+                    show(player, args);
                 }
-                if (args.length < 2) {
-                    sender.sendMessage(plugin.getMessages().get("usage_setplate",
-                        "&7&l« &e&lSH &8&l» &7Usage : &e/shminikoth setplate <type_de_plaque>&7."));
-                    return true;
+            }
+            case "expand" -> {
+                if (allowed(sender, PERMISSION_EXPAND)) {
+                    expand(sender, args);
                 }
-                zoneManager.setPressurePlateType(args[1].toUpperCase(Locale.ROOT));
-                sender.sendMessage(plugin.getMessages().get("plate_set",
-                    "&7&l« &a&lSH &8&l» &7Type de plaque défini sur &a%plate%&7.", "%plate%", args[1].toUpperCase(Locale.ROOT)));
             }
             case "reload" -> {
                 if (allowed(sender, PERMISSION_RELOAD) && plugin.reload(sender)) {
-                    sender.sendMessage(plugin.getMessages().get("reload-done",
-                        "&7&l« &a&lSH &8&l» &7Configuration &arechargée&7. Le décompte de la prochaine récompense repart de zéro."));
+                    sender.sendMessage(plugin.getMessages().get("reload-done"));
                 }
             }
             case "info" -> {
@@ -87,74 +83,136 @@ public class CommandSHMiniKOTH implements TabExecutor {
         if (sender.hasPermission(permission)) {
             return true;
         }
-        sender.sendMessage(plugin.getMessages().get("no_permission", NO_PERMISSION));
+        sender.sendMessage(plugin.getMessages().get("no_permission"));
         return false;
     }
 
-    /** Le joueur qui peut poser une position, ou null après avoir répondu (permission refusée, console). */
+    /** Le joueur qui peut utiliser la sous-commande, ou null après avoir répondu (permission refusée, console). */
     private Player playerWith(CommandSender sender, String permission) {
         if (!allowed(sender, permission)) {
             return null;
         }
         if (!(sender instanceof Player player)) {
-            sender.sendMessage(plugin.getMessages().get("console_not_allowed",
-                "&7&l« &c&lSH &8&l» &7Cette commande est uniquement utilisable par un &cjoueur&7."));
+            sender.sendMessage(plugin.getMessages().get("console_not_allowed"));
             return null;
         }
         return player;
+    }
+
+    /** Contour de la zone pour l'administrateur, {@code show [secondes]}. */
+    private void show(Player player, String[] args) {
+        Messages messages = plugin.getMessages();
+        Zone zone = zoneManager.zone();
+        if (zone == null) {
+            player.sendMessage(messages.get("info-no-zone"));
+            return;
+        }
+        if (!player.getWorld().getName().equals(zone.world())) {
+            player.sendMessage(messages.get("show-other-world", "%world%", zone.world()));
+            return;
+        }
+        int max = Math.max(1, plugin.getConfig().getInt("show.max-secondes", 120));
+        int seconds = plugin.getConfig().getInt("show.secondes", 10);
+        if (args.length > 1) {
+            try {
+                seconds = Integer.parseInt(args[1]);
+            } catch (NumberFormatException e) {
+                player.sendMessage(messages.get("show-usage"));
+                return;
+            }
+        }
+        seconds = Math.max(1, Math.min(max, seconds));
+        outline.show(player, zone, seconds);
+        player.sendMessage(messages.get("show-started", "%seconds%", String.valueOf(seconds)));
+    }
+
+    /** Élargit ou rétrécit la zone de n blocs de chaque côté en x et en z, {@code expand <blocs>}. */
+    private void expand(CommandSender sender, String[] args) {
+        Messages messages = plugin.getMessages();
+        if (!zoneManager.isDefined()) {
+            sender.sendMessage(messages.get("info-no-zone"));
+            return;
+        }
+        int blocks;
+        try {
+            blocks = args.length > 1 ? Integer.parseInt(args[1]) : 0;
+        } catch (NumberFormatException e) {
+            blocks = 0;
+        }
+        if (blocks == 0) {
+            sender.sendMessage(messages.get("expand-usage"));
+            return;
+        }
+        Zone zone = zoneManager.expand(blocks);
+        if (zone == null) {
+            sender.sendMessage(messages.get("expand-too-small"));
+            return;
+        }
+        sender.sendMessage(messages.get("expand-done", "%blocks%", String.valueOf(blocks),
+                "%pos1%", describe(zone.corner1()), "%pos2%", describe(zone.corner2()),
+                "%width%", String.valueOf(zone.width()), "%depth%", String.valueOf(zone.depth())));
     }
 
     /** Une seule ligne d'usage, limitée aux sous-commandes que l'expéditeur peut utiliser. */
     private void usage(CommandSender sender) {
         List<String> allowed = allowedSubcommands(sender);
         if (allowed.isEmpty()) {
-            sender.sendMessage(plugin.getMessages().get("no_permission", NO_PERMISSION));
+            sender.sendMessage(plugin.getMessages().get("no_permission"));
             return;
         }
-        sender.sendMessage(plugin.getMessages().get("usage-list",
-            "&7&l« &e&lSH &8&l» &7Usage : &e/shminikoth %subcommands%&7.", "%subcommands%", String.join("|", allowed)));
+        sender.sendMessage(plugin.getMessages().get("usage-list", "%subcommands%", String.join("|", allowed)));
     }
 
     private List<String> allowedSubcommands(CommandSender sender) {
         List<String> allowed = new ArrayList<>();
         if (sender.hasPermission(PERMISSION_SETPOS1)) allowed.add("setpos1");
         if (sender.hasPermission(PERMISSION_SETPOS2)) allowed.add("setpos2");
-        if (sender.hasPermission(PERMISSION_SETPLATE)) allowed.add("setplate");
+        if (sender.hasPermission(PERMISSION_SHOW)) allowed.add("show");
+        if (sender.hasPermission(PERMISSION_EXPAND)) allowed.add("expand");
         if (sender.hasPermission(PERMISSION_RELOAD)) allowed.add("reload");
         if (sender.hasPermission(PERMISSION_INFO)) allowed.add("info");
         return allowed;
     }
 
-    /** Zone, plaque, roi en cours et prochaine récompense. */
+    /** Zone, règles de prise, roi en cours, prochaine récompense et coût du minuteur. */
     private void info(CommandSender sender) {
         Messages messages = plugin.getMessages();
-        sender.sendMessage(messages.get("info-header", "&7&l« &e&lSH &8&l» &7Roi du spawn :"));
-        if (zoneManager.isDefined()) {
-            String world = zoneManager.getWorldName();
-            String state = Bukkit.getWorld(world) != null
-                ? messages.raw("info-loaded", "&achargé") : messages.raw("info-not-loaded", "&cnon chargé");
-            sender.sendMessage(messages.get("info-zone", "&8• &7Zone : &e%pos1% &7à &e%pos2%",
-                "%pos1%", zoneManager.describePos1(), "%pos2%", zoneManager.describePos2()));
-            sender.sendMessage(messages.get("info-world", "&8• &7Monde : &e%world% &7(%state%&7)",
-                "%world%", world, "%state%", state));
+        sender.sendMessage(messages.get("info-header"));
+        Zone zone = zoneManager.zone();
+        if (zone != null) {
+            String state = Bukkit.getWorld(zone.world()) != null ? messages.raw("info-loaded") : messages.raw("info-not-loaded");
+            sender.sendMessage(messages.get("info-zone", "%pos1%", describe(zone.corner1()), "%pos2%", describe(zone.corner2()),
+                    "%width%", String.valueOf(zone.width()), "%depth%", String.valueOf(zone.depth())));
+            sender.sendMessage(messages.get("info-world", "%world%", zone.world(), "%state%", state));
         } else {
-            sender.sendMessage(messages.get("info-no-zone", "&8• &7Zone : &cnon définie &7(setpos1 et setpos2)"));
+            sender.sendMessage(messages.get("info-no-zone"));
         }
-        sender.sendMessage(messages.get("info-plate", "&8• &7Plaque : &e%plate%",
-            "%plate%", zoneManager.getPressurePlateType()));
+        sender.sendMessage(messages.get("info-capture",
+                "%seconds%", String.valueOf(plugin.getConfig().getDouble("prise.secondes", 2)),
+                "%ticks%", String.valueOf(plugin.getConfig().getInt("prise.verification-ticks", 5))));
+        ThroneTask throne = plugin.getThroneTask();
+        if (throne != null && throne.passes() > 0) {
+            sender.sendMessage(messages.get("info-pass",
+                    "%average%", String.format(Locale.ROOT, "%.1f", throne.averageMicros()),
+                    "%max%", String.format(Locale.ROOT, "%.0f", throne.maxMicros()),
+                    "%players%", String.valueOf(throne.lastWorldPlayers()),
+                    "%inzone%", String.valueOf(throne.lastInZone())));
+        }
 
         Player king = plugin.getKingManager().getCurrentKing();
         if (king == null) {
-            sender.sendMessage(messages.get("info-no-king", "&8• &7Roi : &eaucun"));
+            sender.sendMessage(messages.get("info-no-king"));
             return;
         }
         long reigning = System.currentTimeMillis() - plugin.getKingManager().getKingStartTime();
-        sender.sendMessage(messages.get("info-king", "&8• &7Roi : &e%king% &7depuis &e%time%",
-            "%king%", king.getName(), "%time%", duration(reigning)));
+        sender.sendMessage(messages.get("info-king", "%king%", king.getName(), "%time%", duration(reigning)));
         int interval = plugin.getConfig().getInt("rewards.interval", 60);
         long remaining = plugin.getLastRewardTimeMillis() + interval * 1000L - System.currentTimeMillis();
-        sender.sendMessage(messages.get("info-reward", "&8• &7Prochaine récompense : &e%time% &7(toutes les &e%interval% &7s)",
-            "%time%", duration(Math.max(0, remaining)), "%interval%", String.valueOf(interval)));
+        sender.sendMessage(messages.get("info-reward", "%time%", duration(Math.max(0, remaining)), "%interval%", String.valueOf(interval)));
+    }
+
+    private static String describe(Pos pos) {
+        return pos.x() + ", " + pos.y() + ", " + pos.z();
     }
 
     private static String duration(long millis) {
@@ -168,12 +226,10 @@ public class CommandSHMiniKOTH implements TabExecutor {
         String typed = args[args.length - 1].toLowerCase(Locale.ROOT);
         if (args.length == 1) {
             completions.addAll(allowedSubcommands(sender));
-        } else if (args.length == 2 && args[0].equalsIgnoreCase("setplate") && sender.hasPermission(PERMISSION_SETPLATE)) {
-            for (Material material : Material.values()) {
-                if (material.name().contains("PRESSURE_PLATE") && !material.name().startsWith("LEGACY_")) {
-                    completions.add(material.name());
-                }
-            }
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("show") && sender.hasPermission(PERMISSION_SHOW)) {
+            completions.addAll(List.of("10", "30", "60"));
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("expand") && sender.hasPermission(PERMISSION_EXPAND)) {
+            completions.addAll(List.of("1", "-1", "2", "-2"));
         }
         completions.removeIf(name -> !name.toLowerCase(Locale.ROOT).startsWith(typed));
         return completions;

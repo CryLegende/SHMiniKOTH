@@ -3,7 +3,7 @@ version: '${project.version}'
 main: org.Cry_Legende.sHMiniKOTH.SHMiniKOTH
 api-version: '1.20'
 author: Cry_Legende
-description: "Mini King of the Hill au spawn : tenir la plaque rapporte des récompenses à intervalle régulier."
+description: "Mini King of the Hill au spawn : tenir la zone du trône rapporte des récompenses à intervalle régulier."
 softdepend:
   - PlaceholderAPI
   - SHLogs
@@ -11,8 +11,8 @@ softdepend:
 
 commands:
   shminikoth:
-    description: Administration du plugin SHMiniKOTH (zone, plaque, rechargement, état)
-    usage: /<command> setpos1|setpos2|setplate <valeur>|reload|info
+    description: Administration du plugin SHMiniKOTH (zone, contour, rechargement, état)
+    usage: /<command> setpos1|setpos2|show [secondes]|expand <blocs>|reload|info
 
 permissions:
   shminikoth.admin:
@@ -21,7 +21,8 @@ permissions:
     children:
       shminikoth.admin.setpos1: true
       shminikoth.admin.setpos2: true
-      shminikoth.admin.setplate: true
+      shminikoth.admin.show: true
+      shminikoth.admin.expand: true
       shminikoth.admin.reload: true
       shminikoth.admin.info: true
   shminikoth.admin.setpos1:
@@ -30,12 +31,15 @@ permissions:
   shminikoth.admin.setpos2:
     description: Définir le second coin de la zone (/shminikoth setpos2).
     default: op
-  shminikoth.admin.setplate:
-    description: Définir le type de plaque de pression (/shminikoth setplate).
+  shminikoth.admin.show:
+    description: Voir le contour de la zone en particules (/shminikoth show).
+    default: op
+  shminikoth.admin.expand:
+    description: Élargir ou rétrécir la zone (/shminikoth expand).
     default: op
   shminikoth.admin.reload:
     description: Recharger config.yml et messages.yml (/shminikoth reload).
     default: op
   shminikoth.admin.info:
-    description: Voir la zone, la plaque, le roi et la prochaine récompense (/shminikoth info).
+    description: Voir la zone, la prise, le roi et la prochaine récompense (/shminikoth info).
     default: op

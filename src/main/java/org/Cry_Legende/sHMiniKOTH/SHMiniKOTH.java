@@ -1,14 +1,15 @@
 package org.Cry_Legende.sHMiniKOTH;
 
+import net.milkbowl.vault.economy.Economy;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.Sound;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -16,13 +17,15 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
+public final class SHMiniKOTH extends JavaPlugin {
 
-public class SHMiniKOTH extends JavaPlugin {
-
-    private static SHMiniKOTH instance;
     private KingManager kingManager;
     private ZoneManager zoneManager;
+    private ZoneOutline zoneOutline;
+    private volatile ThroneTask throneTask;
+    private BukkitTask throneBukkitTask;
     private BukkitTask rewardTask;
     private BukkitTask countdownSoundTask;
     private BukkitTask reignTask;
@@ -30,6 +33,7 @@ public class SHMiniKOTH extends JavaPlugin {
     private KingPlaceholderExpansion expansion;
     private Messages messages;
     private EventListener eventListener;
+    private boolean missingEconomyWarned;
     // config.yml, complété par les options nouvelles du jar ; remplacé d'un bloc par /shminikoth reload
     private volatile YamlConfiguration config;
 
@@ -41,7 +45,6 @@ public class SHMiniKOTH extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        instance = this;
         // Les options nouvelles du jar sont ajoutées aux fichiers du serveur ; un fichier illisible n'est pas touché
         try {
             config = FichierConfig.charger(this, "config.yml", CONTENT);
@@ -59,18 +62,17 @@ public class SHMiniKOTH extends JavaPlugin {
         }
         messages = new Messages(texts);
         kingManager = new KingManager(this);
-        zoneManager = new ZoneManager(this); // Doit être initialisé avant de l'utiliser dans les tâches
+        zoneManager = new ZoneManager(this);
+        zoneOutline = new ZoneOutline(this);
 
         eventListener = new EventListener(this, kingManager, zoneManager);
         getServer().getPluginManager().registerEvents(eventListener, this);
-        CommandSHMiniKOTH command = new CommandSHMiniKOTH(this, zoneManager);
+        CommandSHMiniKOTH command = new CommandSHMiniKOTH(this, zoneManager, zoneOutline);
         PluginCommand shminikoth = getCommand("shminikoth");
         shminikoth.setExecutor(command);
         shminikoth.setTabCompleter(command);
 
-        startRewardTask();
-        startCountdownSoundTask();
-        startReignTask();
+        startTasks();
 
         if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
             expansion = new KingPlaceholderExpansion(this, kingManager);
@@ -83,28 +85,39 @@ public class SHMiniKOTH extends JavaPlugin {
     @Override
     public void onDisable() {
         cancelTasks();
+        zoneOutline.stopAll();
         // L'expansion persiste chez PlaceholderAPI : on la retire pour ne pas garder l'ancienne instance du plugin
         if (expansion != null) {
             expansion.unregister();
             expansion = null;
         }
-        instance = null;
+    }
+
+    private void startTasks() {
+        startThroneTask();
+        startRewardTask();
+        startCountdownSoundTask();
+        startReignTask();
     }
 
     private void cancelTasks() {
-        if (rewardTask != null) rewardTask.cancel();
-        if (countdownSoundTask != null) countdownSoundTask.cancel();
-        if (reignTask != null) reignTask.cancel();
+        for (BukkitTask task : new BukkitTask[]{throneBukkitTask, rewardTask, countdownSoundTask, reignTask}) {
+            if (task != null) {
+                task.cancel();
+            }
+        }
+        throneBukkitTask = null;
+        throneTask = null;
         rewardTask = null;
         countdownSoundTask = null;
         reignTask = null;
     }
 
     /**
-     * Relit config.yml et messages.yml, puis réapplique ce qui en dépend : zone, plaque, règles de la zone et les trois
-     * tâches (récompense, son du décompte, règne). Si l'un des fichiers est invalide, rien n'est appliqué : l'ancienne
-     * configuration reste en place et l'expéditeur reçoit le fichier et l'erreur. Le roi en cours n'est pas touché ;
-     * le décompte de la prochaine récompense repart de zéro.
+     * Relit config.yml et messages.yml, puis réapplique ce qui en dépend : zone, règles de la zone et les tâches
+     * (prise de la couronne, récompense, son du décompte, règne). Si l'un des fichiers est invalide, rien n'est
+     * appliqué : l'ancienne configuration reste en place et l'expéditeur reçoit le fichier et l'erreur. Le roi en
+     * cours n'est pas touché ; le décompte de la prochaine récompense repart de zéro.
      *
      * @return vrai si tout a été rechargé
      */
@@ -117,11 +130,9 @@ public class SHMiniKOTH extends JavaPlugin {
         config = newConfig;
         messages.apply(newMessages);
         zoneManager.loadZone();
-        eventListener.reload();
+        eventListener.reload(this);
         cancelTasks();
-        startRewardTask();
-        startCountdownSoundTask();
-        startReignTask();
+        startTasks();
         return true;
     }
 
@@ -137,8 +148,7 @@ public class SHMiniKOTH extends JavaPlugin {
             int end = text.indexOf('\n');
             String error = end < 0 ? text : text.substring(0, end).strip();
             sender.sendMessage(messages.get("reload-failed",
-                "&7&l« &c&lSH &8&l» &7Rechargement &cannulé&7 : &c%file% &7est invalide (&c%error%&7). L'ancienne configuration reste active.",
-                "%file%", name, "%error%", error.length() > 160 ? error.substring(0, 160) + "..." : error));
+                    "%file%", name, "%error%", error.length() > 160 ? error.substring(0, 160) + "..." : error));
             return null;
         }
     }
@@ -154,17 +164,10 @@ public class SHMiniKOTH extends JavaPlugin {
         return new YamlConfiguration();
     }
 
-    /**
-     * config.yml du serveur lu par {@link FichierConfig} (valeurs du jar pour les options absentes). Le saveConfig()
-     * de Bukkit écrit ce même objet dans config.yml (setpos1, setpos2, setplate).
-     */
+    /** config.yml du serveur lu par {@link FichierConfig} (valeurs du jar pour les options absentes). */
     @Override
     public FileConfiguration getConfig() {
         return config;
-    }
-
-    public static SHMiniKOTH getInstance() {
-        return instance;
     }
 
     public KingManager getKingManager() {
@@ -183,7 +186,19 @@ public class SHMiniKOTH extends JavaPlugin {
         return lastRewardTimeMillis;
     }
 
-    public void startRewardTask() {
+    /** Le trône en cours (coût mesuré de ses passages), ou null quand le plugin s'arrête. */
+    ThroneTask getThroneTask() {
+        return throneTask;
+    }
+
+    /** Le minuteur de la prise de couronne : un passage tous les {@code prise.verification-ticks} ticks. */
+    private void startThroneTask() {
+        int ticks = Math.max(1, Math.min(100, getConfig().getInt("prise.verification-ticks", 5)));
+        throneTask = new ThroneTask(this);
+        throneBukkitTask = Bukkit.getScheduler().runTaskTimer(this, throneTask, ticks, ticks);
+    }
+
+    private void startRewardTask() {
         int intervalSeconds = getConfig().getInt("rewards.interval", 60);
         int intervalTicks = Math.max(1, intervalSeconds) * 20;
         this.lastRewardTimeMillis = System.currentTimeMillis();
@@ -193,8 +208,7 @@ public class SHMiniKOTH extends JavaPlugin {
             if (king != null) {
                 boolean given = payMoney(king);
                 for (String cmd : getConfig().getStringList("rewards.commands")) {
-                    String command = cmd.replace("%player%", king.getName());
-                    if (Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command)) {
+                    if (Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd.replace("%player%", king.getName()))) {
                         given = true;
                     }
                 }
@@ -205,9 +219,8 @@ public class SHMiniKOTH extends JavaPlugin {
                 }
                 this.lastRewardTimeMillis = System.currentTimeMillis();
             }
-            // Si pas de roi, lastRewardTimeMillis n'est pas mis à jour,
-            // donc le prochain "cycle" de récompense attendra qu'un roi soit là
-            // et que l'intervalle complet soit écoulé depuis la *dernière récompense effective*.
+            // Sans roi, lastRewardTimeMillis reste celui de la dernière récompense donnée : le décompte repart
+            // dès qu'un roi est là.
         }, intervalTicks, intervalTicks);
     }
 
@@ -220,8 +233,8 @@ public class SHMiniKOTH extends JavaPlugin {
         if (money <= 0) {
             return false;
         }
-        org.bukkit.plugin.RegisteredServiceProvider<net.milkbowl.vault.economy.Economy> provider = Bukkit.getPluginManager().isPluginEnabled("Vault")
-                ? Bukkit.getServicesManager().getRegistration(net.milkbowl.vault.economy.Economy.class) : null;
+        RegisteredServiceProvider<Economy> provider = Bukkit.getPluginManager().isPluginEnabled("Vault")
+                ? Bukkit.getServicesManager().getRegistration(Economy.class) : null;
         if (provider == null) {
             if (!missingEconomyWarned) {
                 missingEconomyWarned = true;
@@ -232,25 +245,23 @@ public class SHMiniKOTH extends JavaPlugin {
         return provider.getProvider().depositPlayer(king, money).transactionSuccess();
     }
 
-    private boolean missingEconomyWarned;
-
     /**
      * Commandes console exécutées à chaque seconde de règne (section {@code reign}), par exemple pour compter
      * les secondes du mini-tournoi « Roi du spawn ». Avec {@code require-in-zone}, une seconde ne compte que si
      * le roi est dans la zone : il garde la couronne en partant, pas le compteur.
      */
     private void startReignTask() {
-        java.util.List<String> commands = getConfig().getStringList("reign.commands");
+        List<String> commands = getConfig().getStringList("reign.commands");
         if (commands.isEmpty()) {
             return;
         }
         boolean requireInZone = getConfig().getBoolean("reign.require-in-zone", true);
         reignTask = Bukkit.getScheduler().runTaskTimer(this, () -> {
-            org.bukkit.entity.Player king = kingManager.getCurrentKing();
+            Player king = kingManager.getCurrentKing();
             if (king == null || !king.isOnline()) {
                 return;
             }
-            if (requireInZone && !zoneManager.isInZone(king.getLocation())) {
+            if (requireInZone && !zoneManager.isInZone(king)) {
                 return;
             }
             for (String cmd : commands) {
@@ -260,47 +271,30 @@ public class SHMiniKOTH extends JavaPlugin {
     }
 
     /** Joue un son au centre de la zone pendant les dernières secondes avant la récompense. */
-    public void startCountdownSoundTask() {
+    private void startCountdownSoundTask() {
         if (!getConfig().getBoolean("rewards.countdown_sound.enabled", false)) {
-            return; // Ne pas démarrer la tâche si la fonctionnalité est désactivée
-        }
-
-        // Son lu une fois : un nom invalide était signalé à chaque seconde du compte à rebours
-        String soundName = getConfig().getString("rewards.countdown_sound.sound", "BLOCK_NOTE_BLOCK_HAT");
-        if (soundName == null || soundName.isBlank() || soundName.trim().equalsIgnoreCase("none")) {
-            return; // Son vide ou none : compte à rebours sans son
-        }
-        Sound sound = NomsJeu.son(soundName, getLogger(), "config.yml rewards.countdown_sound.sound");
-        if (sound == null) {
             return;
         }
-        float volume = (float) getConfig().getDouble("rewards.countdown_sound.volume", 0.5);
-        float pitch = (float) getConfig().getDouble("rewards.countdown_sound.pitch", 1.0);
+        // Son lu une fois : un nom invalide était signalé à chaque seconde du compte à rebours
+        Son sound = Son.lire(getConfig().getConfigurationSection("rewards.countdown_sound"), getLogger(), "rewards.countdown_sound");
+        if (sound == null) {
+            return; // Son vide, none ou inconnu : compte à rebours sans son
+        }
+        long intervalMillis = getConfig().getInt("rewards.interval", 60) * 1000L;
+        int triggerSeconds = getConfig().getInt("rewards.countdown_sound.seconds_trigger", 3);
 
         countdownSoundTask = Bukkit.getScheduler().runTaskTimer(this, () -> {
             if (kingManager.getCurrentKing() == null) {
-                return; // Pas de roi, pas de son
+                return;
             }
-
-            Location center = zoneManager.getCenterLocation();
-            if (center == null) {
-                //getLogger().warning("La zone KOTH n'est pas définie, impossible de jouer le son du compte à rebours.");
-                return; // Zone non définie
-            }
-
-            long now = System.currentTimeMillis();
-            int rewardIntervalSeconds = getConfig().getInt("rewards.interval", 60);
-            long nextRewardTime = lastRewardTimeMillis + (rewardIntervalSeconds * 1000L);
-            long remainingMillis = nextRewardTime - now;
-            int remainingSeconds = (int) (remainingMillis / 1000);
-
-            int triggerSeconds = getConfig().getInt("rewards.countdown_sound.seconds_trigger", 3);
-
+            long remainingSeconds = (lastRewardTimeMillis + intervalMillis - System.currentTimeMillis()) / 1000;
             if (remainingSeconds <= triggerSeconds && remainingSeconds > 0) {
-                // Jouer le son au centre de la zone
-                // Les joueurs proches l'entendront en fonction de la distance d'audition par défaut du son.
-                center.getWorld().playSound(center, sound, volume, pitch);
+                Location center = zoneManager.getCenterLocation();
+                if (center != null) {
+                    // Les joueurs proches l'entendent selon la distance d'audition du son
+                    sound.jouer(center);
+                }
             }
-        }, 0L, 20L); // Exécuter toutes les secondes (20 ticks)
+        }, 0L, 20L);
     }
 }

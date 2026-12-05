@@ -1,46 +1,99 @@
 package org.Cry_Legende.sHMiniKOTH;
 
-import net.kyori.adventure.text.Component;
+import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
+import org.bukkit.metadata.MetadataValue;
 
-public class KingManager {
+import java.util.Collection;
+import java.util.concurrent.atomic.AtomicReference;
+
+/**
+ * Le roi du spawn. L'état est un objet immuable dans une référence atomique : les placeholders, les écouteurs
+ * (fils de région) et le minuteur le lisent et le changent sans verrou, le roi et le début de son règne restent
+ * toujours cohérents.
+ */
+public final class KingManager {
+
+    /** Le roi et le début de son règne (millisecondes). */
+    private record Reign(Player king, long since) {
+    }
 
     private final SHMiniKOTH plugin;
-    private Player currentKing;
-    private long kingStartTime; // en millisecondes
+    private final AtomicReference<Reign> reign = new AtomicReference<>();
 
     public KingManager(SHMiniKOTH plugin) {
         this.plugin = plugin;
     }
 
     public Player getCurrentKing() {
-        return currentKing;
+        Reign current = reign.get();
+        return current == null ? null : current.king();
     }
 
     public long getKingStartTime() {
-        return kingStartTime;
+        Reign current = reign.get();
+        return current == null ? 0 : current.since();
     }
 
-    public void setNewKing(Player newKing) {
-        Player oldKing = currentKing;
-        currentKing = newKing;
-        kingStartTime = System.currentTimeMillis();
-        // Diffuser le message dans la zone
-        Component compMessage = plugin.getMessages().get("new_king",
-                "&7&l« &e&lSH &8&l» &7&e%player% &7est le nouveau roi du spawn !", "%player%", newKing.getName());
-        plugin.getServer().getOnlinePlayers().stream()
-            .filter(p -> plugin.getZoneManager().isInZone(p.getLocation()))
-            .forEach(p -> p.sendMessage(compMessage));
-        // Envoyer le message king_lost à l'ancien roi seulement s'il n'est pas dans la zone
-        if (oldKing != null && oldKing.isOnline() && !plugin.getZoneManager().isInZone(oldKing.getLocation())) {
-            oldKing.sendMessage(plugin.getMessages().get("king_lost",
-                    "&7&l« &6&lSH &8&l» &7Vous n'êtes plus le roi du spawn, &6%player% &7vous a volé votre place !",
-                    "%player%", newKing.getName()));
+    /**
+     * Peut devenir roi : en ligne, vivant, en survie ou en aventure, et pas en vanish (PremiumVanish, comme
+     * SuperVanish et Essentials, pose la métadonnée « vanished »).
+     */
+    public static boolean eligible(Player player) {
+        return player.isOnline() && !player.isDead() && keepsCrown(player);
+    }
+
+    /** Peut garder la couronne : en ligne, en survie ou en aventure, pas en vanish. */
+    public static boolean keepsCrown(Player player) {
+        if (!player.isOnline()) {
+            return false;
         }
+        GameMode mode = player.getGameMode();
+        return (mode == GameMode.SURVIVAL || mode == GameMode.ADVENTURE) && !vanished(player);
     }
 
-    public void clearKing() {
-        currentKing = null;
-        kingStartTime = 0;
+    public static boolean vanished(Player player) {
+        for (MetadataValue value : player.getMetadata("vanished")) {
+            if (value.asBoolean()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Couronne {@code newKing}. Le nouveau roi est annoncé aux joueurs de la zone ; l'ancien roi, s'il est ailleurs,
+     * apprend qui lui a pris sa place.
+     *
+     * @param worldPlayers les joueurs du monde de la zone
+     * @return l'ancien roi, ou null
+     */
+    public Player crown(Player newKing, Collection<? extends Player> worldPlayers) {
+        Reign previous = reign.getAndSet(new Reign(newKing, System.currentTimeMillis()));
+        Player oldKing = previous == null ? null : previous.king();
+        var announcement = plugin.getMessages().get("new_king", "%player%", newKing.getName());
+        for (Player player : worldPlayers) {
+            if (plugin.getZoneManager().isInZone(player)) {
+                player.sendMessage(announcement);
+            }
+        }
+        if (oldKing != null && oldKing.isOnline() && !plugin.getZoneManager().isInZone(oldKing)) {
+            oldKing.sendMessage(plugin.getMessages().get("king_lost", "%player%", newKing.getName()));
+        }
+        return oldKing;
+    }
+
+    /** Retire la couronne à {@code player} s'il est roi (déconnexion). */
+    public void clear(Player player) {
+        reign.updateAndGet(current -> current != null && current.king().getUniqueId().equals(player.getUniqueId()) ? null : current);
+    }
+
+    /** Retire la couronne au roi qui n'y a plus droit et lui dit pourquoi. */
+    public void disqualify(Player king) {
+        Reign current = reign.get();
+        if (current != null && current.king().getUniqueId().equals(king.getUniqueId()) && reign.compareAndSet(current, null)
+                && king.isOnline()) {
+            king.sendMessage(plugin.getMessages().get("king_disqualified"));
+        }
     }
 }
