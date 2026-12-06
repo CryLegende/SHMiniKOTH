@@ -1,7 +1,7 @@
 name: SHMiniKOTH
 version: '${project.version}'
 main: org.Cry_Legende.sHMiniKOTH.SHMiniKOTH
-api-version: '1.20'
+api-version: '1.21'
 author: Cry_Legende
 description: "Mini King of the Hill au spawn : tenir la zone du trône rapporte des récompenses à intervalle régulier."
 softdepend:
