@@ -9,6 +9,7 @@
 # Commandes (racine /shminikoth, pas d'alias) :
 #   /shminikoth setpos1          Définit le premier coin de la zone au bloc où vous êtes (joueur).
 #   /shminikoth setpos2          Définit le second coin de la zone au bloc où vous êtes (joueur).
+#   /shminikoth setpoint         Pose le point de prise (prise.point) sur le bloc où vous êtes (joueur).
 #   /shminikoth show [secondes]  Contour de la zone en particules, vu par vous seul (joueur).
 #   /shminikoth expand <blocs>   Élargit la zone de n blocs de chaque côté en x et en z (négatif : rétrécit).
 #   /shminikoth reload           Recharge config.yml et messages.yml.
@@ -18,6 +19,7 @@
 #   shminikoth.admin           Toutes les sous-commandes ci-dessous.
 #   shminikoth.admin.setpos1   /shminikoth setpos1
 #   shminikoth.admin.setpos2   /shminikoth setpos2
+#   shminikoth.admin.setpoint  /shminikoth setpoint
 #   shminikoth.admin.show      /shminikoth show
 #   shminikoth.admin.expand    /shminikoth expand
 #   shminikoth.admin.reload    /shminikoth reload
@@ -27,7 +29,9 @@
 # « vanished » de PremiumVanish, SuperVanish ou Essentials). Un joueur en vanish n'est jamais compté. Le roi qui passe
 # en vanish, en créatif ou en spectateur, ou qui se déconnecte, perd la couronne.
 #
-# Prendre la couronne : rester prise.secondes d'affilée dans la zone sans être roi. Le roi qui est dans la zone ne
+# Prendre la couronne : avec prise.point, monter sur ce bloc (celui de la plaque du trône) donne la couronne tout de
+# suite, même si le roi y est ; il faut en descendre et y remonter pour la reprendre. Sans point de prise : rester
+# prise.secondes d'affilée dans la zone sans être roi. Le roi qui est dans la zone ne
 # bloque personne : on peut le détrôner de la même façon, et il peut reprendre sa place ainsi. Plusieurs prétendants :
 # le premier arrivé passe d'abord, les autres repartent de zéro contre le nouveau roi. La barre d'action montre la
 # progression au prétendant et au roi qu'on détrône.
@@ -55,7 +59,11 @@ zone:
 
 # Prise de la couronne.
 prise:
-  # Secondes à rester d'affilée dans la zone, sans être roi, pour le devenir.
+  # Point de prise, au format monde,x,y,z : un seul bloc, celui de la plaque du trône. Rempli, le joueur qui monte sur ce
+  # bloc devient roi tout de suite, même si le roi y est (il faut en descendre et y remonter pour reprendre la couronne) ;
+  # « secondes » ne compte plus et la zone ne sert qu'aux règles et au règne. Vide : la couronne se prend dans la zone.
+  point: ""
+  # Secondes à rester d'affilée dans la zone, sans être roi, pour le devenir (sans point de prise).
   secondes: 2
   # Ticks entre deux vérifications de la zone (20 ticks = 1 seconde). Seuls les joueurs du monde de la zone sont regardés.
   verification-ticks: 5

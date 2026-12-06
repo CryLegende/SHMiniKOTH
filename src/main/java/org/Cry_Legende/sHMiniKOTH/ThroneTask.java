@@ -3,14 +3,17 @@ package org.Cry_Legende.sHMiniKOTH;
 import net.kyori.adventure.text.Component;
 import org.Cry_Legende.sHMiniKOTH.ZoneManager.Zone;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -23,6 +26,10 @@ import java.util.UUID;
  *   zéro contre le nouveau roi ;</li>
  *   <li>le prétendant voit la progression de sa prise dans la barre d'action, le roi qu'on détrône aussi.</li>
  * </ul>
+ * Avec {@code prise.point} (un seul bloc, celui de la plaque du trône), la prise est immédiate : le joueur éligible qui
+ * monte sur ce bloc devient roi, même si le roi y est ; il faut en descendre puis y remonter pour reprendre la
+ * couronne. La zone ne sert alors qu'aux règles (combat, vie, durabilité) et au compte du règne.
+ * <p>
  * L'état des prétendants n'est touché que par ce minuteur : une instance neuve est créée à chaque rechargement.
  */
 final class ThroneTask implements Runnable {
@@ -58,6 +65,11 @@ final class ThroneTask implements Runnable {
     private final Son lossSound;
 
     private final Map<UUID, Claim> claims = new HashMap<>();
+    /** Point de prise (le bloc de la plaque), ou null : prise par la zone. */
+    private final ZoneManager.Pos point;
+    /** Joueurs sur le point au passage précédent, et à celui-ci (échangés à chaque passage). */
+    private Set<UUID> onPointBefore = new HashSet<>();
+    private Set<UUID> onPointNow = new HashSet<>();
     private long generation;
     private Player kingBarTarget;
 
@@ -87,6 +99,16 @@ final class ThroneTask implements Runnable {
         this.doneBar = messages.get("capture-done");
         this.crownSound = Son.lire(config.getConfigurationSection("prise.son-roi"), plugin.getLogger(), "prise.son-roi");
         this.lossSound = Son.lire(config.getConfigurationSection("prise.son-perte"), plugin.getLogger(), "prise.son-perte");
+        String pointText = config.getString("prise.point", "");
+        this.point = pointText == null || pointText.isBlank() ? null : ZoneManager.Pos.parse(pointText);
+        if (pointText != null && !pointText.isBlank() && this.point == null) {
+            plugin.getLogger().warning("prise.point illisible (« " + pointText + " », format monde,x,y,z) : prise par la zone.");
+        }
+    }
+
+    /** Le point de prise, ou null quand la couronne se prend dans la zone. */
+    ZoneManager.Pos point() {
+        return point;
     }
 
     @Override
@@ -106,6 +128,11 @@ final class ThroneTask implements Runnable {
         if (king != null && !KingManager.keepsCrown(king)) {
             kings.disqualify(king);
             king = null;
+        }
+
+        if (point != null) {
+            pointPass(king);
+            return;
         }
 
         Zone zone = zones.zone();
@@ -179,6 +206,33 @@ final class ThroneTask implements Runnable {
         }
     }
 
+    /** Prise par le point : le premier joueur éligible qui vient de monter sur le bloc devient roi. */
+    private void pointPass(Player king) {
+        World world = Bukkit.getWorld(point.world());
+        List<Player> players = world == null ? List.of() : world.getPlayers();
+        lastWorldPlayers = players.size();
+        onPointNow.clear();
+        Player newcomer = null;
+        for (Player player : players) {
+            if (Location.locToBlock(player.getX()) != point.x() || Location.locToBlock(player.getZ()) != point.z()
+                    || Location.locToBlock(player.getY()) != point.y() || !KingManager.eligible(player)) {
+                continue;
+            }
+            UUID id = player.getUniqueId();
+            onPointNow.add(id);
+            if (newcomer == null && !onPointBefore.contains(id) && (king == null || !king.getUniqueId().equals(id))) {
+                newcomer = player;
+            }
+        }
+        lastInZone = onPointNow.size();
+        Set<UUID> swap = onPointBefore;
+        onPointBefore = onPointNow;
+        onPointNow = swap;
+        if (newcomer != null) {
+            crownPlayer(newcomer, players);
+        }
+    }
+
     private Component kingBar(String claimant, int filled) {
         if (kingBars.size() > 64) {
             kingBars.clear();
@@ -196,10 +250,14 @@ final class ThroneTask implements Runnable {
         for (Claim claim : claims.values()) {
             claim.start = now;
         }
-        Player oldKing = kings.crown(winner.player, players);
-        winner.player.sendActionBar(doneBar);
+        crownPlayer(winner.player, players);
+    }
+
+    private void crownPlayer(Player player, List<Player> players) {
+        Player oldKing = kings.crown(player, players);
+        player.sendActionBar(doneBar);
         if (crownSound != null) {
-            crownSound.jouer(winner.player);
+            crownSound.jouer(player);
         }
         if (oldKing != null && oldKing.isOnline() && lossSound != null) {
             lossSound.jouer(oldKing);

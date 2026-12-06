@@ -59,6 +59,7 @@ Si la zone était un jour placée dans un monde jouable sur plusieurs serveurs, 
 |---|---|---|---|
 | `/shminikoth setpos1` | — | Définit le premier coin de la zone au bloc où vous êtes (joueur) | `shminikoth.admin.setpos1` |
 | `/shminikoth setpos2` | — | Définit le second coin de la zone au bloc où vous êtes (joueur) | `shminikoth.admin.setpos2` |
+| `/shminikoth setpoint` | — | Pose le point de prise (`prise.point`) sur le bloc où vous êtes (joueur) | `shminikoth.admin.setpoint` |
 | `/shminikoth show [secondes]` | — | Contour de la zone en particules, vu par vous seul (joueur) | `shminikoth.admin.show` |
 | `/shminikoth expand <blocs>` | — | Élargit la zone de n blocs de chaque côté en x et en z, négatif pour rétrécir (console comprise) | `shminikoth.admin.expand` |
 | `/shminikoth reload` | — | Recharge `config.yml` et `messages.yml`, la zone et les tâches (prise, récompense, son, règne) | `shminikoth.admin.reload` |
@@ -73,6 +74,7 @@ Si la zone était un jour placée dans un monde jouable sur plusieurs serveurs, 
 | `shminikoth.admin` | Toutes les sous-commandes de `/shminikoth` | `op` |
 | `shminikoth.admin.setpos1` | `/shminikoth setpos1` | `op` |
 | `shminikoth.admin.setpos2` | `/shminikoth setpos2` | `op` |
+| `shminikoth.admin.setpoint` | `/shminikoth setpoint` | `op` |
 | `shminikoth.admin.show` | `/shminikoth show` | `op` |
 | `shminikoth.admin.expand` | `/shminikoth expand` | `op` |
 | `shminikoth.admin.reload` | `/shminikoth reload` | `op` |

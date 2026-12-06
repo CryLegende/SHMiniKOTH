@@ -13,13 +13,14 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * /shminikoth : setpos1, setpos2, show, expand, reload et info, chacune avec sa permission. Les sous-commandes qui
+ * /shminikoth : setpos1, setpos2, setpoint, show, expand, reload et info, chacune avec sa permission. Les sous-commandes qui
  * n'ont pas besoin d'une position (expand, reload, info) marchent depuis la console.
  */
 public final class CommandSHMiniKOTH implements TabExecutor {
 
     private static final String PERMISSION_SETPOS1 = "shminikoth.admin.setpos1";
     private static final String PERMISSION_SETPOS2 = "shminikoth.admin.setpos2";
+    private static final String PERMISSION_SETPOINT = "shminikoth.admin.setpoint";
     private static final String PERMISSION_SHOW = "shminikoth.admin.show";
     private static final String PERMISSION_EXPAND = "shminikoth.admin.expand";
     private static final String PERMISSION_RELOAD = "shminikoth.admin.reload";
@@ -51,6 +52,14 @@ public final class CommandSHMiniKOTH implements TabExecutor {
                 if (player != null) {
                     Pos pos = zoneManager.setPos2(player.getLocation());
                     player.sendMessage(plugin.getMessages().get("pos2_saved", "%pos%", describe(pos)));
+                }
+            }
+            case "setpoint" -> {
+                Player player = playerWith(sender, PERMISSION_SETPOINT);
+                if (player != null) {
+                    Pos pos = Pos.of(player.getLocation());
+                    plugin.setCapturePoint(pos);
+                    player.sendMessage(plugin.getMessages().get("point_saved", "%pos%", describe(pos)));
                 }
             }
             case "show" -> {
@@ -167,6 +176,7 @@ public final class CommandSHMiniKOTH implements TabExecutor {
         List<String> allowed = new ArrayList<>();
         if (sender.hasPermission(PERMISSION_SETPOS1)) allowed.add("setpos1");
         if (sender.hasPermission(PERMISSION_SETPOS2)) allowed.add("setpos2");
+        if (sender.hasPermission(PERMISSION_SETPOINT)) allowed.add("setpoint");
         if (sender.hasPermission(PERMISSION_SHOW)) allowed.add("show");
         if (sender.hasPermission(PERMISSION_EXPAND)) allowed.add("expand");
         if (sender.hasPermission(PERMISSION_RELOAD)) allowed.add("reload");
@@ -187,10 +197,16 @@ public final class CommandSHMiniKOTH implements TabExecutor {
         } else {
             sender.sendMessage(messages.get("info-no-zone"));
         }
-        sender.sendMessage(messages.get("info-capture",
-                "%seconds%", String.valueOf(plugin.getConfig().getDouble("prise.secondes", 2)),
-                "%ticks%", String.valueOf(plugin.getConfig().getInt("prise.verification-ticks", 5))));
         ThroneTask throne = plugin.getThroneTask();
+        Pos point = throne == null ? null : throne.point();
+        if (point != null) {
+            sender.sendMessage(messages.get("info-point", "%pos%", describe(point),
+                    "%ticks%", String.valueOf(plugin.getConfig().getInt("prise.verification-ticks", 5))));
+        } else {
+            sender.sendMessage(messages.get("info-capture",
+                    "%seconds%", String.valueOf(plugin.getConfig().getDouble("prise.secondes", 2)),
+                    "%ticks%", String.valueOf(plugin.getConfig().getInt("prise.verification-ticks", 5))));
+        }
         if (throne != null && throne.passes() > 0) {
             sender.sendMessage(messages.get("info-pass",
                     "%average%", String.format(Locale.ROOT, "%.1f", throne.averageMicros()),

@@ -12,7 +12,7 @@ softdepend:
 commands:
   shminikoth:
     description: Administration du plugin SHMiniKOTH (zone, contour, rechargement, état)
-    usage: /<command> setpos1|setpos2|show [secondes]|expand <blocs>|reload|info
+    usage: /<command> setpos1|setpos2|setpoint|show [secondes]|expand <blocs>|reload|info
 
 permissions:
   shminikoth.admin:
@@ -21,6 +21,7 @@ permissions:
     children:
       shminikoth.admin.setpos1: true
       shminikoth.admin.setpos2: true
+      shminikoth.admin.setpoint: true
       shminikoth.admin.show: true
       shminikoth.admin.expand: true
       shminikoth.admin.reload: true
@@ -30,6 +31,9 @@ permissions:
     default: op
   shminikoth.admin.setpos2:
     description: Définir le second coin de la zone (/shminikoth setpos2).
+    default: op
+  shminikoth.admin.setpoint:
+    description: Poser le point de prise sur le bloc où l'on est (/shminikoth setpoint).
     default: op
   shminikoth.admin.show:
     description: Voir le contour de la zone en particules (/shminikoth show).

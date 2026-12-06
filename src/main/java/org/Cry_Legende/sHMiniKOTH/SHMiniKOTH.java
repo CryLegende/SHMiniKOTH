@@ -191,6 +191,19 @@ public final class SHMiniKOTH extends JavaPlugin {
         return throneTask;
     }
 
+    /**
+     * Pose le point de prise ({@code prise.point}) sur ce bloc, l'écrit dans config.yml et relance le seul minuteur de la
+     * prise (le roi, les récompenses et leur décompte ne bougent pas).
+     */
+    void setCapturePoint(ZoneManager.Pos pos) {
+        getConfig().set("prise.point", pos.serialize());
+        saveConfig();
+        if (throneBukkitTask != null) {
+            throneBukkitTask.cancel();
+        }
+        startThroneTask();
+    }
+
     /** Le minuteur de la prise de couronne : un passage tous les {@code prise.verification-ticks} ticks. */
     private void startThroneTask() {
         int ticks = Math.max(1, Math.min(100, getConfig().getInt("prise.verification-ticks", 5)));
