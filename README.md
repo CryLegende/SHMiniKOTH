@@ -26,7 +26,7 @@ La barre d'action montre la progression de la prise au prétendant, et au roi qu
 
 **Qui peut devenir roi** : un joueur en ligne, vivant, en survie ou en aventure, qui n'est pas en vanish (métadonnée « vanished » de PremiumVanish, SuperVanish ou Essentials). Un joueur en vanish n'est jamais compté : il ne prend rien et ne gêne personne. Le roi qui passe en vanish, en créatif ou en spectateur, ou qui se déconnecte, perd la couronne.
 
-**Récompense et règne** : le roi est récompensé à chaque intervalle (`rewards.interval`) où qu'il soit, jusqu'à ce qu'on lui vole la couronne. Les secondes de règne (`reign.commands`) ne comptent que lorsqu'il est dans la zone (`reign.require-in-zone`).
+**Récompense et règne** : le roi est récompensé à chaque intervalle (`rewards.interval`) où qu'il soit, jusqu'à ce qu'on lui vole la couronne. Les passages se suivent à heure fixe, même sans roi : un nouveau roi est payé au prochain, que donne `%shminikoth_reward_countdown%`. Les secondes de règne (`reign.commands`) ne comptent que lorsqu'il est dans la zone (`reign.require-in-zone`).
 
 **Dégâts dans la zone** : PvP, perte de vie et durabilité des objets se règlent dans `features`.
 

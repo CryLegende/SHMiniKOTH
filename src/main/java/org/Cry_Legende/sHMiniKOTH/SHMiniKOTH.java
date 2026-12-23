@@ -182,6 +182,7 @@ public final class SHMiniKOTH extends JavaPlugin {
         return messages;
     }
 
+    /** Dernier passage de la récompense, avec ou sans roi. */
     public long getLastRewardTimeMillis() {
         return lastRewardTimeMillis;
     }
@@ -217,6 +218,8 @@ public final class SHMiniKOTH extends JavaPlugin {
         this.lastRewardTimeMillis = System.currentTimeMillis();
 
         rewardTask = Bukkit.getScheduler().runTaskTimer(this, () -> {
+            // Noté à chaque passage, même sans roi : un roi couronné ensuite voit le temps qui le sépare du suivant
+            this.lastRewardTimeMillis = System.currentTimeMillis();
             Player king = kingManager.getCurrentKing();
             if (king != null) {
                 boolean given = payMoney(king);
@@ -230,10 +233,7 @@ public final class SHMiniKOTH extends JavaPlugin {
                             .getString("rewards.log_format", "%player% -> récompense du roi du spawn")
                             .replace("%player%", king.getName()));
                 }
-                this.lastRewardTimeMillis = System.currentTimeMillis();
             }
-            // Sans roi, lastRewardTimeMillis reste celui de la dernière récompense donnée : le décompte repart
-            // dès qu'un roi est là.
         }, intervalTicks, intervalTicks);
     }
 
