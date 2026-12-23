@@ -28,6 +28,8 @@ La barre d'action montre la progression de la prise au prétendant, et au roi qu
 
 **Récompense et règne** : le roi est récompensé à chaque intervalle (`rewards.interval`) où qu'il soit, jusqu'à ce qu'on lui vole la couronne. Les passages se suivent à heure fixe, même sans roi : un nouveau roi est payé au prochain, que donne `%shminikoth_reward_countdown%`. Les secondes de règne (`reign.commands`) ne comptent que lorsqu'il est dans la zone (`reign.require-in-zone`).
 
+**Fin de règne** : au lieu d'une ligne à chaque récompense, le roi lit une fois la durée de son règne et le total des SHCoins touchés (`reign-summary` de `messages.yml`), quand il est détrôné, disqualifié, à l'arrêt du serveur, ou à son retour s'il s'est déconnecté. Un règne qui n'a rien rapporté ne dit rien. Le total ne compte que `rewards.money` : un gain donné par `rewards.commands` écrit sa propre ligne.
+
 **Dégâts dans la zone** : PvP, perte de vie et durabilité des objets se règlent dans `features`.
 
 ## Performances
@@ -45,7 +47,7 @@ La zone du roi est dans le monde du spawn (`zone.pos1` et `zone.pos2`). Quand le
 - le roi est gardé en mémoire et n'existe que là où se trouve la zone : un seul roi, un seul `rewards.commands` à l'intervalle choisi, aucune récompense doublée ;
 - un roi qui change de serveur perd la couronne, comme à sa déconnexion ;
 - rien n'est partagé, il n'y a ni base ni bus à configurer et SHNetwork n'est pas utilisé ;
-- les placeholders `%shminikoth_king%`, `%shminikoth_time%` et `%shminikoth_reward_countdown%` n'existent que sur ce serveur, comme les hologrammes du spawn qui les affichent.
+- les placeholders `%shminikoth_king%`, `%shminikoth_isking%` (oui/non), `%shminikoth_time%` et `%shminikoth_reward_countdown%` n'existent que sur ce serveur, comme les hologrammes du spawn qui les affichent.
 
 Si la zone était un jour placée dans un monde jouable sur plusieurs serveurs, il faudrait un mode réseau : un seul roi et un seul serveur qui paie la récompense.
 

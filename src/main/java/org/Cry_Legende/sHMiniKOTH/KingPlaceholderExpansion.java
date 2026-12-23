@@ -6,7 +6,7 @@ import org.bukkit.entity.Player;
 
 import java.util.Locale;
 
-/** %shminikoth_king%, %shminikoth_time% et %shminikoth_reward_countdown%. Appelée depuis n'importe quel fil. */
+/** %shminikoth_king%, %shminikoth_isking% (oui/non), %shminikoth_time% et %shminikoth_reward_countdown%. Appelée depuis n'importe quel fil. */
 public final class KingPlaceholderExpansion extends PlaceholderExpansion {
 
     private final SHMiniKOTH plugin;
@@ -48,6 +48,7 @@ public final class KingPlaceholderExpansion extends PlaceholderExpansion {
         Player king = kingManager.getCurrentKing();
         return switch (identifier.toLowerCase(Locale.ROOT)) {
             case "king" -> king != null ? king.getName() : config.getString("placeholder.default_king", "Aucun");
+            case "isking" -> player != null && king != null && king.getUniqueId().equals(player.getUniqueId()) ? "oui" : "non";
             case "time" -> formatDuration(king != null ? System.currentTimeMillis() - kingManager.getKingStartTime() : 0,
                     config.getString("placeholder.time_format", "HH:mm:ss"));
             case "reward_countdown" -> {

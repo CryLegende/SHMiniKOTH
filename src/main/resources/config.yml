@@ -42,6 +42,7 @@
 #
 # Placeholders (PlaceholderAPI) :
 #   %shminikoth_king%              Nom du roi.
+#   %shminikoth_isking%            oui si ce joueur est le roi, non sinon.
 #   %shminikoth_time%              Temps de règne du roi.
 #   %shminikoth_reward_countdown%  Temps restant avant la prochaine récompense.
 #

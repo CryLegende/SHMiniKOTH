@@ -15,6 +15,11 @@ king_lost: "&7&l« &6&lSH &8&l» &7Vous n'êtes plus le roi du spawn, &6%player%
 # Message au roi qui perd la couronne parce qu'il est passé en vanish, en créatif ou en spectateur.
 king_disqualified: "&7&l« &6&lSH &8&l» &7Vous n'êtes plus le roi du spawn : le &6vanish&7, le &6créatif &7et le &6spectateur &7ne peuvent pas garder la couronne."
 
+# Au roi à la fin de son règne (détrôné, disqualifié, arrêt du serveur, ou à son retour après une déconnexion).
+# %duration% = durée du règne, %money% = SHCoins touchés (rewards.money), %rewards% = nombre de récompenses.
+# Vide ("") : aucun récapitulatif.
+reign-summary: "&7&l« &a&lSH &8&l» &aRoi du spawn &8• &7votre règne a duré &a%duration%&7.\n &8 • &a+%money% SHCoins &7(/money)"
+
 # --- Barre d'action de la prise ---
 # Un segment de la barre ; %full% = les segments remplis, %empty% = les segments vides, %percent% = la progression.
 bar-segment: "█"

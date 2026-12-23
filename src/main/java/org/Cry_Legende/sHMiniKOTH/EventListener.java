@@ -6,6 +6,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerItemDamageEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 
 /**
@@ -14,6 +15,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
  */
 public final class EventListener implements Listener {
 
+    private final SHMiniKOTH plugin;
     private final KingManager kingManager;
     private final ZoneManager zoneManager;
     // Lus une fois (et à chaque reload) : ces événements (dégâts, durabilité) sont fréquents
@@ -22,6 +24,7 @@ public final class EventListener implements Listener {
     private volatile boolean loseDurability;
 
     public EventListener(SHMiniKOTH plugin, KingManager kingManager, ZoneManager zoneManager) {
+        this.plugin = plugin;
         this.kingManager = kingManager;
         this.zoneManager = zoneManager;
         reload(plugin);
@@ -63,6 +66,12 @@ public final class EventListener implements Listener {
         if (!loseDurability && zoneManager.isInZone(event.getPlayer())) {
             event.setCancelled(true);
         }
+    }
+
+    /** Le roi parti en se déconnectant lit le total de son règne à son retour. */
+    @EventHandler
+    public void onPlayerJoin(PlayerJoinEvent event) {
+        plugin.sendPendingSummary(event.getPlayer());
     }
 
     /** Le roi qui se déconnecte perd la couronne. */

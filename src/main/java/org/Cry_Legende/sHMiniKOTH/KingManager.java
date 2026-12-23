@@ -5,7 +5,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.metadata.MetadataValue;
 
 import java.util.Collection;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.atomic.DoubleAdder;
 
 /**
  * Le roi du spawn. L'état est un objet immuable dans une référence atomique : les placeholders, les écouteurs
@@ -14,8 +16,11 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 public final class KingManager {
 
-    /** Le roi et le début de son règne (millisecondes). */
-    private record Reign(Player king, long since) {
+    /** Le roi, le début de son règne (millisecondes) et ce que ce règne lui a déjà rapporté. */
+    record Reign(Player king, long since, DoubleAdder money, AtomicInteger rewards) {
+        Reign(Player king, long since) {
+            this(king, since, new DoubleAdder(), new AtomicInteger());
+        }
     }
 
     private final SHMiniKOTH plugin;
@@ -80,12 +85,35 @@ public final class KingManager {
         if (oldKing != null && oldKing.isOnline() && !plugin.getZoneManager().isInZone(oldKing)) {
             oldKing.sendMessage(plugin.getMessages().get("king_lost", "%player%", newKing.getName()));
         }
+        if (previous != null) {
+            plugin.reignEnded(previous, false);
+        }
         return oldKing;
+    }
+
+    /** Une récompense vient d'être donnée au roi : elle entre dans le total de son règne. */
+    public void rewarded(Player king, double money) {
+        Reign current = reign.get();
+        if (current != null && current.king().getUniqueId().equals(king.getUniqueId())) {
+            current.money().add(money);
+            current.rewards().incrementAndGet();
+        }
+    }
+
+    /** Arrêt du plugin : le règne en cours se termine, son total est dit au roi. */
+    void end() {
+        Reign current = reign.getAndSet(null);
+        if (current != null) {
+            plugin.reignEnded(current, false);
+        }
     }
 
     /** Retire la couronne à {@code player} s'il est roi (déconnexion). */
     public void clear(Player player) {
-        reign.updateAndGet(current -> current != null && current.king().getUniqueId().equals(player.getUniqueId()) ? null : current);
+        Reign current = reign.get();
+        if (current != null && current.king().getUniqueId().equals(player.getUniqueId()) && reign.compareAndSet(current, null)) {
+            plugin.reignEnded(current, true);
+        }
     }
 
     /** Retire la couronne au roi qui n'y a plus droit et lui dit pourquoi. */
@@ -94,6 +122,7 @@ public final class KingManager {
         if (current != null && current.king().getUniqueId().equals(king.getUniqueId()) && reign.compareAndSet(current, null)
                 && king.isOnline()) {
             king.sendMessage(plugin.getMessages().get("king_disqualified"));
+            plugin.reignEnded(current, false);
         }
     }
 }

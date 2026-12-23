@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHMiniKOTH;
 
+import net.kyori.adventure.text.Component;
 import net.milkbowl.vault.economy.Economy;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -18,6 +19,9 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class SHMiniKOTH extends JavaPlugin {
 
@@ -34,6 +38,8 @@ public final class SHMiniKOTH extends JavaPlugin {
     private Messages messages;
     private EventListener eventListener;
     private boolean missingEconomyWarned;
+    // Récapitulatif d'un roi parti en se déconnectant, lu à son retour (perdu au redémarrage)
+    private final Map<UUID, Component> pendingSummaries = new ConcurrentHashMap<>();
     // config.yml, complété par les options nouvelles du jar ; remplacé d'un bloc par /shminikoth reload
     private volatile YamlConfiguration config;
 
@@ -85,6 +91,9 @@ public final class SHMiniKOTH extends JavaPlugin {
     @Override
     public void onDisable() {
         cancelTasks();
+        if (kingManager != null) {
+            kingManager.end();
+        }
         zoneOutline.stopAll();
         // L'expansion persiste chez PlaceholderAPI : on la retire pour ne pas garder l'ancienne instance du plugin
         if (expansion != null) {
@@ -222,19 +231,49 @@ public final class SHMiniKOTH extends JavaPlugin {
             this.lastRewardTimeMillis = System.currentTimeMillis();
             Player king = kingManager.getCurrentKing();
             if (king != null) {
-                boolean given = payMoney(king);
+                boolean paid = payMoney(king);
+                boolean given = paid;
                 for (String cmd : getConfig().getStringList("rewards.commands")) {
                     if (Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd.replace("%player%", king.getName()))) {
                         given = true;
                     }
                 }
                 if (given) {
+                    kingManager.rewarded(king, paid ? getConfig().getDouble("rewards.money", 0) : 0);
                     ActionLog.write(this, LOG_FILE, getConfig()
                             .getString("rewards.log_format", "%player% -> récompense du roi du spawn")
                             .replace("%player%", king.getName()));
                 }
             }
         }, intervalTicks, intervalTicks);
+    }
+
+    /**
+     * Fin d'un règne : le roi lit sa durée et le total touché. Rien à dire quand le règne n'a rien rapporté en SHCoins.
+     * {@code leaving} : il se déconnecte, il le lira à son retour.
+     */
+    void reignEnded(KingManager.Reign reign, boolean leaving) {
+        double money = reign.money().sum();
+        if (money <= 0 || messages.raw("reign-summary").isEmpty()) {
+            return;
+        }
+        Component summary = messages.get("reign-summary",
+                "%duration%", ReignSummary.duration(System.currentTimeMillis() - reign.since()),
+                "%money%", ReignSummary.money(money),
+                "%rewards%", String.valueOf(reign.rewards().get()));
+        if (leaving) {
+            pendingSummaries.put(reign.king().getUniqueId(), summary);
+        } else if (reign.king().isOnline()) {
+            reign.king().sendMessage(summary);
+        }
+    }
+
+    /** À la connexion : le récapitulatif laissé par un règne coupé par la déconnexion. */
+    void sendPendingSummary(Player player) {
+        Component summary = pendingSummaries.remove(player.getUniqueId());
+        if (summary != null) {
+            Bukkit.getScheduler().runTaskLater(this, () -> player.sendMessage(summary), 60L);
+        }
     }
 
     /**
