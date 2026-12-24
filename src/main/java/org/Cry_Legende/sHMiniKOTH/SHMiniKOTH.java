@@ -205,12 +205,16 @@ public final class SHMiniKOTH extends JavaPlugin {
     }
 
     /**
-     * Pose le point de prise ({@code prise.point}) sur ce bloc, l'écrit dans config.yml et relance le seul minuteur de la
-     * prise (le roi, les récompenses et leur décompte ne bougent pas).
+     * Pose le point de prise ({@code prise.point}) sur ce bloc, l'écrit dans config.yml sans toucher au reste du fichier et
+     * relance le seul minuteur de la prise (le roi, les récompenses et leur décompte ne bougent pas).
      */
     void setCapturePoint(ZoneManager.Pos pos) {
         getConfig().set("prise.point", pos.serialize());
-        saveConfig();
+        try {
+            FichierConfig.ecrireValeurs(this, "config.yml", "prise", Map.of("point", '"' + pos.serialize() + '"'));
+        } catch (IOException e) {
+            getLogger().warning("config.yml : point de prise non enregistré (" + e.getMessage() + ")");
+        }
         if (throneBukkitTask != null) {
             throneBukkitTask.cancel();
         }
