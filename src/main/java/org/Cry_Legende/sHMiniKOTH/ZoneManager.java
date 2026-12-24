@@ -13,7 +13,7 @@ import java.util.Map;
 
 /**
  * La zone du roi : un pavé de blocs entiers dans un monde donné par son nom. Le monde reste un nom, car il peut ne
- * pas être encore chargé au démarrage (PhantomWorlds) : il est cherché à chaque usage.
+ * pas être encore chargé au démarrage : il est cherché à chaque usage.
  * <p>
  * La zone lue par les écouteurs (qui tournent sur plusieurs fils de région) est un objet immuable dans un champ
  * volatile : un changement de coin la remplace d'un bloc.

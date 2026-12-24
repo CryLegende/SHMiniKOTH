@@ -42,7 +42,7 @@ public final class KingManager {
     }
 
     /**
-     * Peut devenir roi : en ligne, vivant, en survie ou en aventure, et pas en vanish (PremiumVanish, comme
+     * Peut devenir roi : en ligne, vivant, en survie ou en aventure, et pas en vanish (comme
      * SuperVanish et Essentials, pose la métadonnée « vanished »).
      */
     public static boolean eligible(Player player) {
