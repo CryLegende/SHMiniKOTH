@@ -58,7 +58,7 @@ public final class SHMiniKOTH extends JavaPlugin {
         try {
             config = FichierConfig.charger(this, "config.yml", CONTENT);
         } catch (IOException | InvalidConfigurationException e) {
-            getLogger().severe("config.yml illisible, valeurs du jar utilisées : " + e.getMessage());
+            getLogger().severe("config.yml illisible (" + cause(e) + "), valeurs du jar utilisées.");
             config = new YamlConfiguration();
             config.setDefaults(jarFile("config.yml"));
         }
@@ -66,7 +66,7 @@ public final class SHMiniKOTH extends JavaPlugin {
         try {
             texts = FichierConfig.charger(this, "messages.yml");
         } catch (IOException | InvalidConfigurationException e) {
-            getLogger().severe("messages.yml illisible, textes du jar utilisés : " + e.getMessage());
+            getLogger().severe("messages.yml illisible (" + cause(e) + "), textes du jar utilisés.");
             texts = jarFile("messages.yml");
         }
         messages = new Messages(texts);
@@ -154,17 +154,15 @@ public final class SHMiniKOTH extends JavaPlugin {
         try {
             return FichierConfig.charger(this, name, content);
         } catch (IOException | InvalidConfigurationException e) {
-            getLogger().severe("Rechargement annulé, " + name + " est invalide : " + e.getMessage());
-            String text = String.valueOf(e.getMessage()).strip();
-            if (text.startsWith(name + " : ")) {
-                text = text.substring(name.length() + 3);
-            }
-            int end = text.indexOf('\n');
-            String error = end < 0 ? text : text.substring(0, end).strip();
-            messages.send(sender, "reload-failed",
-                    "%file%", name, "%error%", error.length() > 160 ? error.substring(0, 160) + "..." : error);
+            getLogger().severe("Rechargement annulé, " + name + " est invalide : " + cause(e));
+            messages.send(sender, "reload-failed", "%file%", name, "%error%", cause(e));
             return null;
         }
+    }
+
+    /** Ce qui ne va pas dans un fichier, sans répéter son nom : « ligne 12 : un guillemet ouvert et jamais refermé ». */
+    private static String cause(Exception e) {
+        return e.getCause() instanceof InvalidConfigurationException c ? c.getMessage() : String.valueOf(e.getMessage());
     }
 
     private YamlConfiguration jarFile(String name) {
