@@ -5,6 +5,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.metadata.MetadataValue;
 
 import java.util.Collection;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.atomic.DoubleAdder;
@@ -16,10 +17,10 @@ import java.util.concurrent.atomic.DoubleAdder;
  */
 public final class KingManager {
 
-    /** Le roi, le début de son règne (millisecondes) et ce que ce règne lui a déjà rapporté. */
-    record Reign(Player king, long since, DoubleAdder money, AtomicInteger rewards) {
+    /** Le roi, le début de son règne (millisecondes), ce que ce règne lui a déjà rapporté, et s'il est en train de réapparaître. */
+    record Reign(Player king, long since, DoubleAdder money, AtomicInteger rewards, AtomicBoolean dying) {
         Reign(Player king, long since) {
-            this(king, since, new DoubleAdder(), new AtomicInteger());
+            this(king, since, new DoubleAdder(), new AtomicInteger(), new AtomicBoolean());
         }
     }
 
@@ -45,16 +46,37 @@ public final class KingManager {
      * SuperVanish et Essentials, pose la métadonnée « vanished »).
      */
     public static boolean eligible(Player player) {
-        return player.isOnline() && !player.isDead() && keepsCrown(player);
+        return player.isOnline() && !player.isDead() && keepsCrown(player.getGameMode(), vanished(player), false);
     }
 
-    /** Peut garder la couronne : en ligne, en survie ou en aventure, pas en vanish. */
-    public static boolean keepsCrown(Player player) {
-        if (!player.isOnline()) {
+    /** Le roi en cours garde-t-il la couronne ? Relu à chaque passage du minuteur, qui sait ainsi quand il a réapparu. */
+    boolean keepsCrown() {
+        Reign current = reign.get();
+        if (current == null) {
             return false;
         }
-        GameMode mode = player.getGameMode();
-        return (mode == GameMode.SURVIVAL || mode == GameMode.ADVENTURE) && !vanished(player);
+        Player king = current.king();
+        GameMode mode = king.getGameMode();
+        if (mode != GameMode.SPECTATOR && !king.isDead()) {
+            current.dying().set(false);
+        }
+        return king.isOnline() && keepsCrown(mode, vanished(king), current.dying().get());
+    }
+
+    /**
+     * En survie ou en aventure, pas en vanish. Un mort peut être mis en spectateur le temps de réapparaître (la mort en
+     * spectateur du serveur) : il n'a pas choisi ce mode et garde la couronne.
+     */
+    static boolean keepsCrown(GameMode mode, boolean vanished, boolean dying) {
+        return !vanished && (mode == GameMode.SURVIVAL || mode == GameMode.ADVENTURE || dying && mode == GameMode.SPECTATOR);
+    }
+
+    /** Un joueur vient de mourir : s'il est roi, il le reste. */
+    void died(Player player) {
+        Reign current = reign.get();
+        if (current != null && current.king().getUniqueId().equals(player.getUniqueId())) {
+            current.dying().set(true);
+        }
     }
 
     public static boolean vanished(Player player) {

@@ -2,9 +2,11 @@ package org.Cry_Legende.sHMiniKOTH;
 
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerItemDamageEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -66,6 +68,12 @@ public final class EventListener implements Listener {
         if (!loseDurability && zoneManager.isInZone(event.getPlayer())) {
             event.setCancelled(true);
         }
+    }
+
+    /** Le roi qui meurt garde la couronne, même si le serveur le met en spectateur le temps de réapparaître. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPlayerDeath(PlayerDeathEvent event) {
+        kingManager.died(event.getPlayer());
     }
 
     /** Le roi parti en se déconnectant lit le total de son règne à son retour. */

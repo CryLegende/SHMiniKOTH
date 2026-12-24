@@ -20,7 +20,7 @@ import java.util.UUID;
  * Le trône : l'unique minuteur du plugin pour la prise de la couronne, sur le fil principal. À chaque passage il
  * ne regarde que les joueurs du monde de la zone (rien du tout quand ce monde est vide) :
  * <ul>
- *   <li>le roi qui n'a plus droit à la couronne (vanish, créatif, spectateur, déconnexion) la perd ;</li>
+ *   <li>le roi qui n'a plus droit à la couronne (vanish, créatif, spectateur, déconnexion) la perd, pas celui qui meurt ;</li>
  *   <li>un joueur éligible qui reste {@code prise.secondes} d'affilée dans la zone sans être roi devient roi, même si
  *   le roi est dans la zone. Plusieurs prétendants : le premier arrivé passe d'abord, puis les autres repartent de
  *   zéro contre le nouveau roi ;</li>
@@ -125,7 +125,7 @@ final class ThroneTask implements Runnable {
 
     private void pass(long now) {
         Player king = kings.getCurrentKing();
-        if (king != null && !KingManager.keepsCrown(king)) {
+        if (king != null && !kings.keepsCrown()) {
             kings.disqualify(king);
             king = null;
         }

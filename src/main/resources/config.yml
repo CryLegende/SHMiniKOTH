@@ -26,8 +26,8 @@
 #   shminikoth.admin.info      /shminikoth info
 #
 # Qui peut devenir roi : un joueur en ligne, vivant, en survie ou en aventure, qui n'est pas en vanish (métadonnée
-# « vanished » de PremiumVanish, SuperVanish ou Essentials). Un joueur en vanish n'est jamais compté. Le roi qui passe
-# en vanish, en créatif ou en spectateur, ou qui se déconnecte, perd la couronne.
+# « vanished » que posent les plugins de vanish). Un joueur en vanish n'est jamais compté. Le roi qui passe en vanish, en
+# créatif ou en spectateur, ou qui se déconnecte, perd la couronne. Celui qui meurt la garde.
 #
 # Prendre la couronne : avec prise.point, monter sur ce bloc (celui de la plaque du trône) donne la couronne tout de
 # suite, même si le roi y est ; il faut en descendre et y remonter pour la reprendre. Sans point de prise : rester
