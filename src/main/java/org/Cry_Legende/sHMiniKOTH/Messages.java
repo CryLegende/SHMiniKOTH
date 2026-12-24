@@ -1,13 +1,12 @@
 package org.Cry_Legende.sHMiniKOTH;
 
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import org.Cry_Legende.socle.Couleurs;
+import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.FileConfiguration;
 
 /** Textes envoyés aux joueurs, lus dans messages.yml (texte du jar pour une clé absente du fichier du serveur). */
 public final class Messages {
-
-    private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.legacyAmpersand();
 
     private volatile FileConfiguration config;
 
@@ -31,7 +30,14 @@ public final class Messages {
      * @param replacements paires variable / valeur, par exemple "%player%", "Nina"
      */
     public Component get(String key, String... replacements) {
-        return LEGACY.deserialize(replace(raw(key), replacements));
+        return Couleurs.composant(replace(raw(key), replacements));
+    }
+
+    /** Envoie le message ; un texte vidé dans messages.yml ne part pas. */
+    public void send(CommandSender to, String key, String... replacements) {
+        if (!raw(key).isEmpty()) {
+            to.sendMessage(get(key, replacements));
+        }
     }
 
     private static String replace(String text, String... replacements) {

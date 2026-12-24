@@ -2,7 +2,7 @@
 #                      SHMiniKOTH - Messages                               #
 # ======================================================================== #
 #
-# Codes couleur avec '&'. Variables : indiquées au-dessus de chaque message.
+# Codes couleur avec '&' (et &#RRGGBB). Variables : indiquées au-dessus de chaque message. Un texte vide n'envoie rien.
 #
 # ======================================================================== #
 

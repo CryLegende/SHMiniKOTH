@@ -159,8 +159,8 @@ public final class SHMiniKOTH extends JavaPlugin {
             }
             int end = text.indexOf('\n');
             String error = end < 0 ? text : text.substring(0, end).strip();
-            sender.sendMessage(messages.get("reload-failed",
-                    "%file%", name, "%error%", error.length() > 160 ? error.substring(0, 160) + "..." : error));
+            messages.send(sender, "reload-failed",
+                    "%file%", name, "%error%", error.length() > 160 ? error.substring(0, 160) + "..." : error);
             return null;
         }
     }

@@ -44,14 +44,14 @@ public final class CommandSHMiniKOTH implements TabExecutor {
                 Player player = playerWith(sender, PERMISSION_SETPOS1);
                 if (player != null) {
                     Pos pos = zoneManager.setPos1(player.getLocation());
-                    player.sendMessage(plugin.getMessages().get("pos1_saved", "%pos%", describe(pos)));
+                    plugin.getMessages().send(player, "pos1_saved", "%pos%", describe(pos));
                 }
             }
             case "setpos2" -> {
                 Player player = playerWith(sender, PERMISSION_SETPOS2);
                 if (player != null) {
                     Pos pos = zoneManager.setPos2(player.getLocation());
-                    player.sendMessage(plugin.getMessages().get("pos2_saved", "%pos%", describe(pos)));
+                    plugin.getMessages().send(player, "pos2_saved", "%pos%", describe(pos));
                 }
             }
             case "setpoint" -> {
@@ -59,7 +59,7 @@ public final class CommandSHMiniKOTH implements TabExecutor {
                 if (player != null) {
                     Pos pos = Pos.of(player.getLocation());
                     plugin.setCapturePoint(pos);
-                    player.sendMessage(plugin.getMessages().get("point_saved", "%pos%", describe(pos)));
+                    plugin.getMessages().send(player, "point_saved", "%pos%", describe(pos));
                 }
             }
             case "show" -> {
@@ -75,7 +75,7 @@ public final class CommandSHMiniKOTH implements TabExecutor {
             }
             case "reload" -> {
                 if (allowed(sender, PERMISSION_RELOAD) && plugin.reload(sender)) {
-                    sender.sendMessage(plugin.getMessages().get("reload-done"));
+                    plugin.getMessages().send(sender, "reload-done");
                 }
             }
             case "info" -> {
@@ -92,7 +92,7 @@ public final class CommandSHMiniKOTH implements TabExecutor {
         if (sender.hasPermission(permission)) {
             return true;
         }
-        sender.sendMessage(plugin.getMessages().get("no_permission"));
+        plugin.getMessages().send(sender, "no_permission");
         return false;
     }
 
@@ -102,7 +102,7 @@ public final class CommandSHMiniKOTH implements TabExecutor {
             return null;
         }
         if (!(sender instanceof Player player)) {
-            sender.sendMessage(plugin.getMessages().get("console_not_allowed"));
+            plugin.getMessages().send(sender, "console_not_allowed");
             return null;
         }
         return player;
@@ -113,11 +113,11 @@ public final class CommandSHMiniKOTH implements TabExecutor {
         Messages messages = plugin.getMessages();
         Zone zone = zoneManager.zone();
         if (zone == null) {
-            player.sendMessage(messages.get("info-no-zone"));
+            messages.send(player, "info-no-zone");
             return;
         }
         if (!player.getWorld().getName().equals(zone.world())) {
-            player.sendMessage(messages.get("show-other-world", "%world%", zone.world()));
+            messages.send(player, "show-other-world", "%world%", zone.world());
             return;
         }
         int max = Math.max(1, plugin.getConfig().getInt("show.max-secondes", 120));
@@ -126,20 +126,20 @@ public final class CommandSHMiniKOTH implements TabExecutor {
             try {
                 seconds = Integer.parseInt(args[1]);
             } catch (NumberFormatException e) {
-                player.sendMessage(messages.get("show-usage"));
+                messages.send(player, "show-usage");
                 return;
             }
         }
         seconds = Math.max(1, Math.min(max, seconds));
         outline.show(player, zone, seconds);
-        player.sendMessage(messages.get("show-started", "%seconds%", String.valueOf(seconds)));
+        messages.send(player, "show-started", "%seconds%", String.valueOf(seconds));
     }
 
     /** Élargit ou rétrécit la zone de n blocs de chaque côté en x et en z, {@code expand <blocs>}. */
     private void expand(CommandSender sender, String[] args) {
         Messages messages = plugin.getMessages();
         if (!zoneManager.isDefined()) {
-            sender.sendMessage(messages.get("info-no-zone"));
+            messages.send(sender, "info-no-zone");
             return;
         }
         int blocks;
@@ -149,27 +149,27 @@ public final class CommandSHMiniKOTH implements TabExecutor {
             blocks = 0;
         }
         if (blocks == 0) {
-            sender.sendMessage(messages.get("expand-usage"));
+            messages.send(sender, "expand-usage");
             return;
         }
         Zone zone = zoneManager.expand(blocks);
         if (zone == null) {
-            sender.sendMessage(messages.get("expand-too-small"));
+            messages.send(sender, "expand-too-small");
             return;
         }
-        sender.sendMessage(messages.get("expand-done", "%blocks%", String.valueOf(blocks),
+        messages.send(sender, "expand-done", "%blocks%", String.valueOf(blocks),
                 "%pos1%", describe(zone.corner1()), "%pos2%", describe(zone.corner2()),
-                "%width%", String.valueOf(zone.width()), "%depth%", String.valueOf(zone.depth())));
+                "%width%", String.valueOf(zone.width()), "%depth%", String.valueOf(zone.depth()));
     }
 
     /** Une seule ligne d'usage, limitée aux sous-commandes que l'expéditeur peut utiliser. */
     private void usage(CommandSender sender) {
         List<String> allowed = allowedSubcommands(sender);
         if (allowed.isEmpty()) {
-            sender.sendMessage(plugin.getMessages().get("no_permission"));
+            plugin.getMessages().send(sender, "no_permission");
             return;
         }
-        sender.sendMessage(plugin.getMessages().get("usage-list", "%subcommands%", String.join("|", allowed)));
+        plugin.getMessages().send(sender, "usage-list", "%subcommands%", String.join("|", allowed));
     }
 
     private List<String> allowedSubcommands(CommandSender sender) {
@@ -187,44 +187,44 @@ public final class CommandSHMiniKOTH implements TabExecutor {
     /** Zone, règles de prise, roi en cours, prochaine récompense et coût du minuteur. */
     private void info(CommandSender sender) {
         Messages messages = plugin.getMessages();
-        sender.sendMessage(messages.get("info-header"));
+        messages.send(sender, "info-header");
         Zone zone = zoneManager.zone();
         if (zone != null) {
             String state = Bukkit.getWorld(zone.world()) != null ? messages.raw("info-loaded") : messages.raw("info-not-loaded");
-            sender.sendMessage(messages.get("info-zone", "%pos1%", describe(zone.corner1()), "%pos2%", describe(zone.corner2()),
-                    "%width%", String.valueOf(zone.width()), "%depth%", String.valueOf(zone.depth())));
-            sender.sendMessage(messages.get("info-world", "%world%", zone.world(), "%state%", state));
+            messages.send(sender, "info-zone", "%pos1%", describe(zone.corner1()), "%pos2%", describe(zone.corner2()),
+                    "%width%", String.valueOf(zone.width()), "%depth%", String.valueOf(zone.depth()));
+            messages.send(sender, "info-world", "%world%", zone.world(), "%state%", state);
         } else {
-            sender.sendMessage(messages.get("info-no-zone"));
+            messages.send(sender, "info-no-zone");
         }
         ThroneTask throne = plugin.getThroneTask();
         Pos point = throne == null ? null : throne.point();
         if (point != null) {
-            sender.sendMessage(messages.get("info-point", "%pos%", describe(point),
-                    "%ticks%", String.valueOf(plugin.getConfig().getInt("prise.verification-ticks", 5))));
+            messages.send(sender, "info-point", "%pos%", describe(point),
+                    "%ticks%", String.valueOf(plugin.getConfig().getInt("prise.verification-ticks", 5)));
         } else {
-            sender.sendMessage(messages.get("info-capture",
+            messages.send(sender, "info-capture",
                     "%seconds%", String.valueOf(plugin.getConfig().getDouble("prise.secondes", 2)),
-                    "%ticks%", String.valueOf(plugin.getConfig().getInt("prise.verification-ticks", 5))));
+                    "%ticks%", String.valueOf(plugin.getConfig().getInt("prise.verification-ticks", 5)));
         }
         if (throne != null && throne.passes() > 0) {
-            sender.sendMessage(messages.get("info-pass",
+            messages.send(sender, "info-pass",
                     "%average%", String.format(Locale.ROOT, "%.1f", throne.averageMicros()),
                     "%max%", String.format(Locale.ROOT, "%.0f", throne.maxMicros()),
                     "%players%", String.valueOf(throne.lastWorldPlayers()),
-                    "%inzone%", String.valueOf(throne.lastInZone())));
+                    "%inzone%", String.valueOf(throne.lastInZone()));
         }
 
         Player king = plugin.getKingManager().getCurrentKing();
         if (king == null) {
-            sender.sendMessage(messages.get("info-no-king"));
+            messages.send(sender, "info-no-king");
             return;
         }
         long reigning = System.currentTimeMillis() - plugin.getKingManager().getKingStartTime();
-        sender.sendMessage(messages.get("info-king", "%king%", king.getName(), "%time%", duration(reigning)));
+        messages.send(sender, "info-king", "%king%", king.getName(), "%time%", duration(reigning));
         int interval = plugin.getConfig().getInt("rewards.interval", 60);
         long remaining = plugin.getLastRewardTimeMillis() + interval * 1000L - System.currentTimeMillis();
-        sender.sendMessage(messages.get("info-reward", "%time%", duration(Math.max(0, remaining)), "%interval%", String.valueOf(interval)));
+        messages.send(sender, "info-reward", "%time%", duration(Math.max(0, remaining)), "%interval%", String.valueOf(interval));
     }
 
     private static String describe(Pos pos) {

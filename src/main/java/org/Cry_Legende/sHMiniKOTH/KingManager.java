@@ -101,11 +101,11 @@ public final class KingManager {
         var announcement = plugin.getMessages().get("new_king", "%player%", newKing.getName());
         for (Player player : worldPlayers) {
             if (plugin.getZoneManager().isInZone(player)) {
-                player.sendMessage(announcement);
+                plugin.getMessages().send(player, "new_king", "%player%", newKing.getName());
             }
         }
         if (oldKing != null && oldKing.isOnline() && !plugin.getZoneManager().isInZone(oldKing)) {
-            oldKing.sendMessage(plugin.getMessages().get("king_lost", "%player%", newKing.getName()));
+            plugin.getMessages().send(oldKing, "king_lost", "%player%", newKing.getName());
         }
         if (previous != null) {
             plugin.reignEnded(previous, false);
@@ -143,7 +143,7 @@ public final class KingManager {
         Reign current = reign.get();
         if (current != null && current.king().getUniqueId().equals(king.getUniqueId()) && reign.compareAndSet(current, null)
                 && king.isOnline()) {
-            king.sendMessage(plugin.getMessages().get("king_disqualified"));
+            plugin.getMessages().send(king, "king_disqualified");
             plugin.reignEnded(current, false);
         }
     }
