@@ -98,7 +98,6 @@ public final class KingManager {
     public Player crown(Player newKing, Collection<? extends Player> worldPlayers) {
         Reign previous = reign.getAndSet(new Reign(newKing, System.currentTimeMillis()));
         Player oldKing = previous == null ? null : previous.king();
-        var announcement = plugin.getMessages().get("new_king", "%player%", newKing.getName());
         for (Player player : worldPlayers) {
             if (plugin.getZoneManager().isInZone(player)) {
                 plugin.getMessages().send(player, "new_king", "%player%", newKing.getName());

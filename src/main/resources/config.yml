@@ -6,6 +6,10 @@
 # roi et reçoit des récompenses à intervalle régulier, jusqu'à ce qu'un autre joueur lui vole la couronne. Les textes
 # envoyés aux joueurs sont dans messages.yml.
 #
+# Différence avec SHKoth : ici le trône est ouvert en permanence, la couronne se vole d'un pas et le roi est payé à
+# intervalle régulier où qu'il aille. SHKoth ouvre des zones à heure fixe, compte les secondes tenues sur place et donne
+# un lot au meilleur score à la fin.
+#
 # Commandes (racine /shminikoth, pas d'alias) :
 #   /shminikoth setpos1          Définit le premier coin de la zone au bloc où vous êtes (joueur).
 #   /shminikoth setpos2          Définit le second coin de la zone au bloc où vous êtes (joueur).
@@ -31,10 +35,10 @@
 #
 # Prendre la couronne : avec prise.point, monter sur ce bloc (celui de la plaque du trône) donne la couronne tout de
 # suite, même si le roi y est ; il faut en descendre et y remonter pour la reprendre. Sans point de prise : rester
-# prise.secondes d'affilée dans la zone sans être roi. Le roi qui est dans la zone ne
-# bloque personne : on peut le détrôner de la même façon, et il peut reprendre sa place ainsi. Plusieurs prétendants :
-# le premier arrivé passe d'abord, les autres repartent de zéro contre le nouveau roi. La barre d'action montre la
-# progression au prétendant et au roi qu'on détrône.
+# prise.secondes d'affilée dans la zone sans être roi. Le roi qui est dans la zone ne bloque personne : on peut le
+# détrôner de la même façon, et il peut reprendre sa place ainsi. Plusieurs prétendants : le premier arrivé passe
+# d'abord, les autres repartent de zéro contre le nouveau roi. La barre d'action montre la progression au prétendant et
+# au roi qu'on détrône.
 #
 # Un reload relit config.yml et messages.yml (rien n'est appliqué si l'un des deux est invalide), recharge la zone et
 # les règles, puis relance la prise de la couronne, les récompenses, le son du décompte et les commandes de règne avec
@@ -47,8 +51,7 @@
 #   %shminikoth_reward_countdown%  Temps restant avant la prochaine récompense.
 #
 # Plusieurs serveurs de jeu : la zone est dans le monde du spawn, hébergé par un seul serveur de jeu. Ne poser le plugin que
-# sur celui-là : le roi y est unique et la récompense n'est donnée qu'une fois. Rien à synchroniser, SHNetwork n'est
-# pas utilisé.
+# sur celui-là : le roi y est unique et la récompense n'est donnée qu'une fois. Rien n'est partagé entre serveurs.
 #
 # ======================================================================== #
 

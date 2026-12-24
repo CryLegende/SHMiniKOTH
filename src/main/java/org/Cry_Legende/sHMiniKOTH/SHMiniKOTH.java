@@ -97,7 +97,9 @@ public final class SHMiniKOTH extends JavaPlugin {
         if (kingManager != null) {
             kingManager.end();
         }
-        zoneOutline.stopAll();
+        if (zoneOutline != null) {
+            zoneOutline.stopAll();
+        }
         // L'expansion persiste chez PlaceholderAPI : on la retire pour ne pas garder l'ancienne instance du plugin
         if (expansion != null) {
             expansion.unregister();

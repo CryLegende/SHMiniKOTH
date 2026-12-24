@@ -6,7 +6,7 @@
 
 *Mini King of the Hill au spawn : tenir la zone du trône rapporte des récompenses à intervalle régulier.*
 
-<img src="https://img.shields.io/badge/Paper-26.3-f2a900?style=for-the-badge" alt="Paper 26.3"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale-3aa655?style=for-the-badge" alt="SkyHand Opale">
+<img src="https://img.shields.io/badge/Paper-26.4-f2a900?style=for-the-badge" alt="Paper 26.4"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale-3aa655?style=for-the-badge" alt="SkyHand Opale">
 
 </div>
 
@@ -20,7 +20,12 @@ Utilisé sur : **Opale**.
 
 ## Le trône
 
-La zone du trône est un pavé de blocs entiers (`zone.pos1` à `zone.pos2`, bornes comprises). Un joueur éligible qui reste `prise.secondes` d'affilée dans la zone sans être roi (2 s par défaut) devient roi. C'est un jeu de vol : le roi qui est dans la zone ne bloque personne, on peut le détrôner de la même façon, et il peut reprendre sa place ainsi. Quand plusieurs joueurs prétendent à la couronne, le premier arrivé passe d'abord ; les autres repartent de zéro contre le nouveau roi.
+La zone du trône est un pavé de blocs entiers (`zone.pos1` à `zone.pos2`, bornes comprises). C'est un jeu de vol, avec deux façons de prendre la couronne :
+
+- **par un point** (`prise.point`, le bloc de la plaque du trône) : monter dessus donne la couronne tout de suite, même si le roi y est ; il faut en descendre et y remonter pour la reprendre ;
+- **par la zone** (`prise.point` vide) : un joueur éligible qui reste `prise.secondes` d'affilée dans la zone sans être roi (2 s par défaut) devient roi. Le roi qui est dans la zone ne bloque personne, on peut le détrôner de la même façon, et il peut reprendre sa place ainsi.
+
+Quand plusieurs joueurs prétendent à la couronne, le premier arrivé passe d'abord ; les autres repartent de zéro contre le nouveau roi.
 
 La barre d'action montre la progression de la prise au prétendant, et au roi qu'on est en train de détrôner (où qu'il soit). Un son discret est joué au nouveau roi et à celui qui perd la couronne.
 
@@ -31,6 +36,17 @@ La barre d'action montre la progression de la prise au prétendant, et au roi qu
 **Fin de règne** : au lieu d'une ligne à chaque récompense, le roi lit une fois la durée de son règne et le total des SHCoins touchés (`reign-summary` de `messages.yml`), quand il est détrôné, disqualifié, à l'arrêt du serveur, ou à son retour s'il s'est déconnecté. Un règne qui n'a rien rapporté ne dit rien. Le total ne compte que `rewards.money` : un gain donné par `rewards.commands` écrit sa propre ligne.
 
 **Dégâts dans la zone** : PvP, perte de vie et durabilité des objets se règlent dans `features`.
+
+## Ce qui le sépare de SHKoth
+
+| | SHMiniKOTH | SHKoth |
+|---|---|---|
+| Quand | en permanence, au spawn | à heure fixe (planning), dans l'arène |
+| Où | un seul trône | plusieurs zones ouvertes ensemble |
+| Prendre | d'un pas, même si le roi est là | il faut sortir celui qui tient la zone |
+| Gagner | être roi, où qu'on aille : payé à intervalle régulier | rester sur place : un point par seconde |
+| Fin | jamais, la couronne change de tête | un vainqueur par zone, au meilleur score |
+| Gardé | rien (le roi est en mémoire) | victoires en base, classement, record |
 
 ## Performances
 
@@ -46,7 +62,7 @@ La zone du roi est dans le monde du spawn (`zone.pos1` et `zone.pos2`). Quand le
 
 - le roi est gardé en mémoire et n'existe que là où se trouve la zone : un seul roi, un seul `rewards.commands` à l'intervalle choisi, aucune récompense doublée ;
 - un roi qui change de serveur perd la couronne, comme à sa déconnexion ;
-- rien n'est partagé, il n'y a ni base ni bus à configurer et SHNetwork n'est pas utilisé ;
+- rien n'est partagé, il n'y a pas de base à configurer ;
 - les placeholders `%shminikoth_king%`, `%shminikoth_isking%` (oui/non), `%shminikoth_time%` et `%shminikoth_reward_countdown%` n'existent que sur ce serveur, comme les hologrammes du spawn qui les affichent.
 
 Si la zone était un jour placée dans un monde jouable sur plusieurs serveurs, il faudrait un mode réseau : un seul roi et un seul serveur qui paie la récompense.

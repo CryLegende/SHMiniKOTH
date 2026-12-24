@@ -130,12 +130,6 @@ public final class ZoneManager {
         return z != null && entity.getWorld().getName().equals(z.world()) && z.contains(entity.getX(), entity.getY(), entity.getZ());
     }
 
-    public boolean isInZone(Location loc) {
-        Zone z = zone;
-        return z != null && loc != null && loc.getWorld() != null && loc.getWorld().getName().equals(z.world())
-                && z.contains(loc.getX(), loc.getY(), loc.getZ());
-    }
-
     /** Vrai si les deux coins sont définis dans le même monde. */
     public boolean isDefined() {
         return zone != null;
