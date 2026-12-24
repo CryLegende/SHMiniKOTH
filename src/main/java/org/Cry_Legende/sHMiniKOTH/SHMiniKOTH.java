@@ -2,6 +2,8 @@ package org.Cry_Legende.sHMiniKOTH;
 
 import net.kyori.adventure.text.Component;
 import net.milkbowl.vault.economy.Economy;
+import org.Cry_Legende.socle.FichierConfig;
+import org.Cry_Legende.socle.Socle;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
@@ -51,6 +53,7 @@ public final class SHMiniKOTH extends JavaPlugin {
 
     @Override
     public void onEnable() {
+        Socle.demarrer(this);
         // Les options nouvelles du jar sont ajoutées aux fichiers du serveur ; un fichier illisible n'est pas touché
         try {
             config = FichierConfig.charger(this, "config.yml", CONTENT);
